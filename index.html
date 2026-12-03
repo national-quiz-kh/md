@@ -297,13 +297,19 @@
       }
 
       /* KEYWORDS HIGHLIGHT STYLE */
-      mark.kw-highlight {
-          background-color: #fef08a;
-          color: #713f12;
+   /* USER PERSONAL HIGHLIGHT STYLE (ពណ៌ផ្ទៃមេឃ/បៃតងខ្ចី ដើម្បីកុំឲ្យច្រឡំជាមួយពណ៌លឿងរបស់ Keywords) */
+      mark.user-highlight {
+          background-color: #bbf7d0;
+          color: #14532d;
           padding: 1px 4px;
           border-radius: 4px;
-          font-weight: 600;
-          box-shadow: 0 1px 0 rgba(202, 138, 4, 0.35);
+          border-bottom: 2px solid #16a34a;
+      }
+      .access-toggle-checkbox:checked + .access-toggle-bg {
+          background-color: #059669;
+      }
+      .access-toggle-checkbox:checked + .access-toggle-bg .access-toggle-dot {
+          transform: translateX(1.25rem);
       }
 
       /* PWA BANNER */
@@ -609,6 +615,30 @@
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
                 </button>
             </div>
+
+            <!-- ផ្នែក Public Share Note និង Notification Bell 🔔 នៅផ្ទាំងខាងឆ្វេង -->
+            <div class="p-3 bg-gradient-to-r from-indigo-50 to-sky-50 border-b border-indigo-100 space-y-2 shrink-0">
+                <div class="flex gap-2">
+                    <button onclick="openPublicNotesModal('browse')" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold py-2 px-3 rounded-lg shadow-sm flex items-center justify-center gap-1.5 transition-colors">
+                        <i class="fa-solid fa-earth-asia"></i> Public Share Note
+                    </button>
+                    <button onclick="openPublicNotesModal('requests')" class="relative bg-white hover:bg-amber-50 text-amber-600 border border-amber-300 px-3 py-2 rounded-lg shadow-sm flex items-center justify-center transition-colors" title="ដំណឹងស្នើសុំ Note">
+                        <i class="fa-solid fa-bell text-sm"></i>
+                        <span id="sidebar-bell-badge" class="hidden absolute -top-1.5 -right-1.5 bg-rose-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full min-w-[18px] text-center shadow">0</span>
+                    </button>
+                </div>
+                <!-- ជ្រើសរើសគម្រូ My Note ១, ២, ៣ -->
+                <div class="bg-white p-2 rounded-lg border border-slate-200 space-y-1.5">
+                    <div class="flex items-center justify-between text-[11px] font-bold text-slate-600">
+                        <span><i class="fa-solid fa-pen-nib text-emerald-600 mr-1"></i> គម្រូ My Note៖</span>
+                        <button onclick="renameActiveNoteTemplate()" class="text-sky-600 hover:text-sky-800 underline">✏️ Rename</button>
+                    </div>
+                    <select id="sidebar-note-template-select" onchange="switchNoteTemplate(this.value)" class="w-full text-xs font-bold text-slate-700 border border-slate-300 rounded px-2 py-1.5 bg-slate-50"></select>
+                </div>
+            </div>
+
+
+            
             <div class="p-4 bg-white text-xs text-slate-600 flex flex-col gap-2.5 border-b shrink-0 shadow-sm z-10">
                 <div class="flex items-center gap-2"><div class="w-4 h-4 rounded-full border border-slate-300 bg-white shadow-sm"></div> មិនទាន់ឆ្លើយ (Unanswered)</div>
                 <div class="flex items-center gap-2"><div class="w-4 h-4 rounded-full border-2 border-sky-400 bg-sky-100 shadow-sm"></div> កំពុងឆ្លើយ (Current)</div>
@@ -664,6 +694,16 @@
                     <button id="tab-checklist" onclick="switchTab('checklist')" class="flex-1 py-3 px-2 text-center font-bold text-slate-500 hover:bg-slate-50 border-b-2 border-transparent transition-colors min-w-[110px]"><i class="fa-solid fa-list-check mr-1"></i> Checklist</button>
                     <button id="tab-plan" onclick="switchTab('plan')" class="flex-1 py-3 px-2 text-center font-bold text-slate-500 hover:bg-slate-50 border-b-2 border-transparent transition-colors min-w-[120px]"><i class="fa-solid fa-calendar-days mr-1 text-rose-500"></i> ផែនការរៀនសូត្រ</button>
                 </div>
+                
+                <!-- My note and Notifications -->
+
+                <button onclick="openPublicNotesModal('browse')" class="px-3 py-1.5 rounded-lg text-xs md:text-sm font-bold border bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border-indigo-200 flex items-center gap-1.5 shadow-sm">
+                                <i class="fa-solid fa-share-nodes"></i> Share Note
+                            </button>
+                            <button onclick="openPublicNotesModal('requests')" class="relative px-2.5 py-1.5 rounded-lg text-xs md:text-sm font-bold border bg-amber-50 hover:bg-amber-100 text-amber-700 border-amber-300 flex items-center gap-1 shadow-sm" title="ដំណឹងស្នើសុំ Note">
+                                <i class="fa-solid fa-bell"></i>
+                                <span id="lesson-bell-badge" class="hidden absolute -top-1.5 -right-1.5 bg-rose-600 text-white text-[10px] font-bold px-1.5 rounded-full">0</span>
+                            </button>
 
                 <!-- 1. Lesson Section (មានប៊ូតុង 🔑 Keywords ជាប់ខាងលើ និងប៊ូតុង X សម្រាប់ Unhide) -->
                 <div id="section-lesson" class="bg-white p-6 rounded-b-lg shadow-sm relative">
@@ -1242,7 +1282,158 @@
           </div>
       </div>
   </div>
+<!-- Modals (My Note Editor, Public Share Note, និង Request Message) -->
+    <!-- ========================================================= -->
+  <!-- MODAL 1: MY NOTE EDITOR (សរសេរ Note & Highlight សំណួរ)     -->
+  <!-- ========================================================= -->
+  <div id="modal-my-note-editor" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[4200] flex items-center justify-center p-4">
+      <div class="bg-white rounded-2xl shadow-2xl w-full max-w-xl overflow-hidden flex flex-col max-h-[90vh]">
+          <div class="bg-emerald-700 text-white px-5 py-3.5 flex justify-between items-center">
+              <h3 class="font-bold text-base flex items-center gap-2">
+                  <i class="fa-solid fa-pen-to-square"></i> My Note & Highlight (<span id="editor-tpl-name">គម្រូទី ១</span>)
+              </h3>
+              <button onclick="closeMyNoteEditor()" class="text-white/80 hover:text-white bg-emerald-800/50 rounded-lg px-2.5 py-1">&times;</button>
+          </div>
+          <div class="p-5 overflow-y-auto custom-scrollbar space-y-4">
+              <!-- អត្ថបទសំណួរសម្រាប់អូសជ្រើសរើសពាក្យ Highlight -->
+              <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5">
+                  <div class="flex justify-between items-center mb-1.5">
+                      <span class="text-xs font-bold text-slate-500">អូសជ្រើសរើសពាក្យក្នុងសំណួរ រួចចុចប៊ូតុង «Highlight ពាក្យនេះ»៖</span>
+                      <button onclick="highlightSelectedTextInEditor()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-1 rounded-md shadow-sm">
+                          <i class="fa-solid fa-highlighter mr-1"></i> Highlight ពាក្យនេះ
+                      </button>
+                  </div>
+                  <div id="editor-question-preview" class="selectable-q-text text-sm text-slate-800 leading-relaxed bg-white p-3 rounded-lg border border-slate-200"></div>
+              </div>
 
+              <!-- បញ្ជីពាក្យដែលបាន Highlight -->
+              <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1.5">ពាក្យដែលអ្នកបាន Highlight លើសំណួរនេះ៖</label>
+                  <div id="editor-highlights-tags" class="flex flex-wrap gap-2 min-h-[28px] p-2 bg-slate-50 rounded-lg border border-slate-200"></div>
+              </div>
+
+              <!-- ប្រអប់សរសេរ Note ផ្ទាល់ខ្លួន -->
+              <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1.5">សរសេរចំណាំផ្ទាល់ខ្លួន (Personal Note)៖</label>
+                  <textarea id="editor-note-textarea" rows="4" class="w-full border border-slate-300 rounded-xl p-3 text-sm text-slate-800 focus:ring-2 focus:ring-emerald-500 outline-none" placeholder="សរសេរការពន្យល់ គន្លឹះចងចាំ ឬរូបមន្តរបស់អ្នកនៅទីនេះ..."></textarea>
+              </div>
+          </div>
+          <div class="px-5 py-3.5 bg-slate-50 border-t flex justify-between items-center gap-3">
+              <button onclick="deleteCurrentQuestionNote()" class="text-rose-600 hover:text-rose-800 text-xs font-bold px-3 py-2 rounded-lg hover:bg-rose-50">
+                  <i class="fa-solid fa-trash mr-1"></i> លុប Note នេះ
+              </button>
+              <div class="flex gap-2">
+                  <button onclick="closeMyNoteEditor()" class="bg-white border border-slate-300 text-slate-700 font-bold py-2 px-4 rounded-lg text-sm">បិទ</button>
+                  <button onclick="saveMyNoteEditor()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-6 rounded-lg text-sm shadow">រក្សាទុក Note</button>
+              </div>
+          </div>
+      </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 2: PUBLIC SHARE NOTE & NOTIFICATION BELL CENTER     -->
+  <!-- ========================================================= -->
+  <div id="modal-public-notes" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[4100] flex items-center justify-center p-3 md:p-5">
+      <div class="bg-white rounded-2xl shadow-2xl w-full max-w-4xl overflow-hidden flex flex-col max-h-[92vh]">
+          <div class="bg-indigo-700 text-white px-5 py-4 flex justify-between items-center shrink-0">
+              <h3 class="font-bold text-base md:text-lg flex items-center gap-2">
+                  <i class="fa-solid fa-earth-asia"></i> មជ្ឈមណ្ឌលចែករំលែក Note (Public Share Note)
+              </h3>
+              <button onclick="closePublicNotesModal()" class="text-white/80 hover:text-white bg-indigo-800/50 rounded-lg px-2.5 py-1">&times;</button>
+          </div>
+
+          <!-- 3 Tabs ក្នុងផ្ទាំង Public Share Note -->
+          <div class="flex border-b bg-slate-50 text-xs md:text-sm font-bold shrink-0">
+              <button id="pub-tab-browse" onclick="switchPublicNotesTab('browse')" class="flex-1 py-3 px-2 border-b-2 border-indigo-600 text-indigo-700 bg-white">
+                  <i class="fa-solid fa-globe mr-1"></i> Public Notes ទាំងអស់
+              </button>
+              <button id="pub-tab-share" onclick="switchPublicNotesTab('share')" class="flex-1 py-3 px-2 border-b-2 border-transparent text-slate-500 hover:bg-slate-100">
+                  <i class="fa-solid fa-share-from-square mr-1"></i> Share & គ្រប់គ្រងសិទ្ធិ
+              </button>
+              <button id="pub-tab-requests" onclick="switchPublicNotesTab('requests')" class="flex-1 py-3 px-2 border-b-2 border-transparent text-slate-500 hover:bg-slate-100 relative">
+                  <i class="fa-solid fa-bell text-amber-500 mr-1"></i> សំណើសុំ Note
+                  <span id="pub-tab-bell-badge" class="hidden ml-1 bg-rose-600 text-white text-[10px] px-1.5 py-0.5 rounded-full">0</span>
+              </button>
+          </div>
+
+          <div class="p-5 overflow-y-auto custom-scrollbar grow bg-slate-50/50">
+              <!-- TAB 1: BROWSE PUBLIC NOTES -->
+              <div id="pub-panel-browse" class="space-y-4">
+                  <div class="flex justify-between items-center">
+                      <p class="text-xs text-slate-600">ស្វែងរក និងទាញយកគម្រូ Note ដែលអ្នកសិក្សាដទៃបានចែករំលែក (Full Share ឬ Approval Share)</p>
+                      <button onclick="loadPublicNotesList()" class="text-xs font-bold text-indigo-600 hover:underline"><i class="fa-solid fa-rotate mr-1"></i> ផ្ទុកឡើងវិញ</button>
+                  </div>
+                  <div id="public-notes-list-container" class="space-y-3"></div>
+              </div>
+
+              <!-- TAB 2: SHARE MY NOTE & MANAGE USER ACCESS TOGGLES -->
+              <div id="pub-panel-share" class="hidden space-y-6">
+                  <div class="bg-white p-4 rounded-xl border border-indigo-100 shadow-sm space-y-3">
+                      <h4 class="font-bold text-sm text-indigo-900"><i class="fa-solid fa-cloud-arrow-up mr-1"></i> ចែករំលែកគម្រូ Note របស់អ្នកទៅកាន់ Public</h4>
+                      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                          <div>
+                              <label class="block text-xs font-bold text-slate-600 mb-1">ជ្រើសរើសគម្រូ Note របស់អ្នក៖</label>
+                              <select id="share-template-select" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold text-slate-700 bg-white"></select>
+                          </div>
+                          <div>
+                              <label class="block text-xs font-bold text-slate-600 mb-1">ប្រភេទនៃការចែករំលែក៖</label>
+                              <select id="share-type-select" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold text-slate-700 bg-white">
+                                  <option value="full">Full Share (អ្នកណាក៏អាចទាញយកប្រើភ្លាមៗបាន)</option>
+                                  <option value="approval">Approval Share (ត្រូវសុំការយល់ព្រមពីអ្នកជាមុន)</option>
+                              </select>
+                          </div>
+                      </div>
+                      <div class="flex justify-end">
+                          <button onclick="publishMyNoteToPublic()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-6 rounded-lg text-sm shadow">
+                              <i class="fa-solid fa-paper-plane mr-1"></i> ចែករំលែកទៅ Public (Share Now)
+                          </button>
+                      </div>
+                  </div>
+
+                  <!-- បញ្ជី Note ដែលខ្ញុំបាន Share និង បញ្ជីឈ្មោះអ្នកប្រើប្រាស់ដែលមានសិទ្ធិ (ON/OFF Toggle) -->
+                  <div class="space-y-3">
+                      <h4 class="font-bold text-sm text-slate-800"><i class="fa-solid fa-users-gear text-emerald-600 mr-1"></i> បញ្ជី Note ដែលអ្នកបាន Share & គ្រប់គ្រងសិទ្ធិអ្នកប្រើប្រាស់ (ON/OFF)៖</h4>
+                      <div id="my-shared-notes-container" class="space-y-4"></div>
+                  </div>
+              </div>
+
+              <!-- TAB 3: INCOMING REQUESTS (NOTIFICATION BELL) -->
+              <div id="pub-panel-requests" class="hidden space-y-3">
+                  <p class="text-xs text-slate-600">បញ្ជីអ្នកប្រើប្រាស់ដែលបានផ្ញើសារស្នើសុំសិទ្ធិប្រើប្រាស់ Note របស់អ្នក៖</p>
+                  <div id="incoming-requests-container" class="space-y-3"></div>
+              </div>
+          </div>
+      </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 3: REQUEST NOTE ACCESS (ប្រអប់សរសេរ Message ស្នើសុំ)  -->
+  <!-- ========================================================= -->
+  <div id="modal-request-note" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[4300] flex items-center justify-center p-4">
+      <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+          <div class="bg-amber-500 text-white px-5 py-3.5 flex justify-between items-center">
+              <h3 class="font-bold text-base flex items-center gap-2">
+                  <i class="fa-solid fa-envelope-open-text"></i> ស្នើសុំសិទ្ធិប្រើប្រាស់ Note
+              </h3>
+              <button onclick="closeRequestNoteModal()" class="text-white/80 hover:text-white bg-amber-600/50 rounded-lg px-2 py-0.5">&times;</button>
+          </div>
+          <div class="p-5 space-y-3">
+              <div id="req-target-note-info" class="bg-amber-50 border border-amber-200 p-3 rounded-lg text-xs text-amber-900 font-bold"></div>
+              <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1.5">សរសេរសារ (Message) ទៅកាន់ម្ចាស់ Note៖</label>
+                  <textarea id="req-message-input" rows="3" class="w-full border border-slate-300 rounded-xl p-3 text-sm text-slate-800 outline-none focus:ring-2 focus:ring-amber-500" placeholder="ឧ. សួស្តីបង! ខ្ញុំសូមអនុញ្ញាតប្រើប្រាស់ Note នេះដើម្បីត្រៀមប្រឡងផង..."></textarea>
+              </div>
+          </div>
+          <div class="px-5 py-3.5 bg-slate-50 border-t flex justify-end gap-2">
+              <button onclick="closeRequestNoteModal()" class="bg-white border border-slate-300 text-slate-700 font-bold py-2 px-4 rounded-lg text-sm">បោះបង់</button>
+              <button onclick="submitNoteAccessRequest()" class="bg-amber-500 hover:bg-amber-600 text-white font-bold py-2 px-6 rounded-lg text-sm shadow">
+                  <i class="fa-solid fa-paper-plane mr-1"></i> ស្នើសុំ (Send Request)
+              </button>
+          </div>
+      </div>
+  </div>
+
+    
   <!-- INSTALL BANNER -->
   <div id="pwaBanner" class="pwa-install-banner">
     <div class="flex items-center gap-3 flex-1">
@@ -1900,6 +2091,8 @@ function initQuizApplication() {
     loadSettings();
     loadAppState();
     loadStudyPlan();
+    loadMyNotesState();
+startNotificationBellListener();
     updateKeywordsButtonsUI();
     
     for (const mod in appState.moduleData) {
@@ -1977,6 +2170,7 @@ function applyModuleSavedRange(moduleName) {
 function switchModule(moduleName) {
     if (!window.allModulesData) return;
     stopQuizTimer();
+    stopNotificationBellListener();
     currentModuleName = moduleName;
     currentModuleData = window.allModulesData[moduleName] || [];
     appState.activeModule = moduleName;
@@ -2057,6 +2251,7 @@ function switchTab(tab) {
         } else if (quizState.needsResumePrompt && hasUnfinishedSession(quizState)) {
             renderChecklist();
             document.getElementById('modal-resume').classList.remove('hidden');
+            
         } else {
             renderChecklist();
         }
@@ -2515,7 +2710,9 @@ function renderLessonMode() {
             `;
         }
 
-        const qRendered = q.question ? applyKeywordHighlight(q.question, q.keywords) : '(សំណួរមានរូបភាពខាងក្រោម)';
+        // ចំណុចសំខាន់ទាំង ៣ ដែលបានកែសម្រាប់ភ្ជាប់ My Note និង Highlight
+        const qUniqueId = `${q.module || currentModuleName}_${q.id}`;
+        const qRendered = q.question ? renderQuestionWithKeywordsAndMyNotes(q.question, q.keywords, qUniqueId) : '(សំណួរមានរូបភាពខាងក្រោម)';
 
         item.innerHTML = `
             <div class="absolute top-0 right-0 bg-slate-200 text-slate-600 font-bold text-xs px-3 py-1.5 rounded-bl-lg rounded-tr-lg">${moduleBadgeText}</div>
@@ -2523,11 +2720,13 @@ function renderLessonMode() {
             ${imageHtml}
             <div class="mt-4">${optionsHtml}</div>
             ${noteHtml}
+            ${renderMyNoteCardBlock(qUniqueId, q.question)}
         `;
         container.appendChild(item);
     });
 }
 
+    
 function renderTracker() {
     const container = document.getElementById('question-circles-container');
     container.innerHTML = '';
@@ -2801,10 +3000,12 @@ function nextQuestion() {
     renderQuiz();
 }
 
+
 function renderChecklist() {
     const container = document.getElementById('checklist-container');
     container.innerHTML = '';
     if(!quizState.checklistProgress) quizState.checklistProgress = {};
+
 
     if(!quizState.questions || quizState.questions.length === 0) {
         container.innerHTML = '<div class="text-center py-10 text-slate-500">គ្មានសំណួរសម្រាប់បង្ហាញទេ។</div>';
@@ -2881,7 +3082,7 @@ function renderChecklist() {
         }
 
         let qInfo = `[${q.module || currentModuleName}] សំណួរដើមទី ${q.originalIndex}`;
-        const qRendered = q.question ? applyKeywordHighlight(q.question, q.keywords) : '(សំណួរមានរូបភាពខាងក្រោម)';
+        const qRendered = q.question ? renderQuestionWithKeywordsAndMyNotes(q.question, q.keywords, q.id) : '(សំណួរមានរូបភាពខាងក្រោម)';
 
         itemDiv.innerHTML = `
             <div class="absolute top-0 right-0 bg-slate-200 text-slate-600 font-bold text-xs px-3 py-1.5 rounded-bl-lg rounded-tr-lg shadow-sm">${qInfo}</div>
@@ -2889,7 +3090,9 @@ function renderChecklist() {
             ${imageHtml}
             ${optionsHtml}
             ${actionHtml}
+            ${renderMyNoteCardBlock(q.id, q.question)}
         `;
+        
         container.appendChild(itemDiv);
         
         if(!isAnswered) {
@@ -3754,6 +3957,667 @@ function updateTopStudyBanner() {
     document.getElementById('banner-accuracy-text').innerText = `អត្រាធ្វើត្រូវរួម៖ ${overallAcc}%`;
 }
 
+
+
+
+
+
+
+    /* ========================================================= */
+/* ផ្នែកទី ២.២៖ MY NOTE (TEMPLATES 1-2-3) & PUBLIC SHARE NOTE */
+/* ========================================================= */
+let myNotesState = {
+    activeTemplateId: 'tpl_1',
+    templates: {
+        'tpl_1': { id: 'tpl_1', name: 'គម្រូទី ១', isImported: false, sourceNoteId: null, owner: null, items: {} },
+        'tpl_2': { id: 'tpl_2', name: 'គម្រូទី ២', isImported: false, sourceNoteId: null, owner: null, items: {} },
+        'tpl_3': { id: 'tpl_3', name: 'គម្រូទី ៣', isImported: false, sourceNoteId: null, owner: null, items: {} }
+    }
+};
+
+let editingNoteQId = null;
+let editingNoteHighlights = [];
+let requestingNoteObj = null;
+let bellListenerRef = null;
+
+function getNotesStorageKey() {
+    const cleanUser = sanitizeFirebaseKey(currentUsername || localStorage.getItem("last_logged_user") || "default");
+    return `gmExam_myNotes_${cleanUser}`;
+}
+
+function loadMyNotesState() {
+    const saved = localStorage.getItem(getNotesStorageKey());
+    if (saved) {
+        try {
+            const parsed = JSON.parse(saved);
+            if (parsed && parsed.templates) {
+                myNotesState = parsed;
+            }
+        } catch (e) {}
+    }
+    ['tpl_1', 'tpl_2', 'tpl_3'].forEach((id, idx) => {
+        if (!myNotesState.templates[id]) {
+            myNotesState.templates[id] = { id, name: `គម្រូទី ${idx + 1}`, isImported: false, sourceNoteId: null, owner: null, items: {} };
+        }
+    });
+    if (!myNotesState.templates[myNotesState.activeTemplateId]) {
+        myNotesState.activeTemplateId = 'tpl_1';
+    }
+    refreshNoteTemplateSelectors();
+    verifyImportedNotesAccess();
+}
+
+function saveMyNotesState() {
+    localStorage.setItem(getNotesStorageKey(), JSON.stringify(myNotesState));
+    refreshNoteTemplateSelectors();
+}
+
+function getActiveNoteTemplate() {
+    return myNotesState.templates[myNotesState.activeTemplateId] || myNotesState.templates['tpl_1'];
+}
+
+function refreshNoteTemplateSelectors() {
+    const sideSel = document.getElementById('sidebar-note-template-select');
+    const shareSel = document.getElementById('share-template-select');
+    const tplList = Object.values(myNotesState.templates);
+
+    if (sideSel) {
+        sideSel.innerHTML = '';
+        tplList.forEach(tpl => {
+            const count = Object.keys(tpl.items || {}).length;
+            const prefix = tpl.isImported ? '🌐 ' : '📝 ';
+            const opt = document.createElement('option');
+            opt.value = tpl.id;
+            opt.textContent = `${prefix}${tpl.name} (${count} Note)`;
+            if (tpl.id === myNotesState.activeTemplateId) opt.selected = true;
+            sideSel.appendChild(opt);
+        });
+    }
+
+    if (shareSel) {
+        shareSel.innerHTML = '';
+        tplList.filter(t => !t.isImported).forEach(tpl => {
+            const count = Object.keys(tpl.items || {}).length;
+            const opt = document.createElement('option');
+            opt.value = tpl.id;
+            opt.textContent = `${tpl.name} (${count} Note)`;
+            shareSel.appendChild(opt);
+        });
+    }
+}
+
+function switchNoteTemplate(tplId) {
+    if (!myNotesState.templates[tplId]) return;
+    myNotesState.activeTemplateId = tplId;
+    saveMyNotesState();
+    verifyImportedNotesAccess();
+    if (appState.activeTab === 'lesson') renderLessonMode();
+    else if (appState.activeTab === 'checklist') renderChecklist();
+    else if (appState.activeTab === 'quiz') renderQuiz();
+}
+
+function renameActiveNoteTemplate() {
+    const tpl = getActiveNoteTemplate();
+    const newName = prompt("បញ្ចូលឈ្មោះថ្មីសម្រាប់គម្រូ Note នេះ៖", tpl.name);
+    if (newName && newName.trim() !== "") {
+        tpl.name = newName.trim();
+        saveMyNotesState();
+    }
+}
+
+// បញ្ចូលទាំង Keywords Highlight (លឿង) និង User Highlight (បៃតង) ដោយមិនជាន់ Tag គ្នា
+function renderQuestionWithKeywordsAndMyNotes(rawText, customKeywords, qUniqueId) {
+    let html = applyKeywordHighlight(rawText, customKeywords);
+    const tpl = getActiveNoteTemplate();
+    const item = tpl && tpl.items ? tpl.items[qUniqueId] : null;
+    if (item && Array.isArray(item.highlights) && item.highlights.length > 0) {
+        const sorted = [...new Set(item.highlights.filter(h => h && h.trim().length > 0))]
+            .sort((a, b) => b.length - a.length);
+        sorted.forEach(phrase => {
+            const safePhrase = escapeHtml(phrase.trim());
+            // Match តែអក្សរក្រៅ HTML tag
+            const re = new RegExp(`(?![^<]*>)(${escapeRegExp(safePhrase)})`, 'gi');
+            html = html.replace(re, '<mark class="user-highlight">$1</mark>');
+        });
+    }
+    return html;
+}
+
+// បង្កើតប្រអប់បង្ហាញ My Note និងប៊ូតុង [My Note] នៅក្រោមសំណួរនីមួយៗ
+function renderMyNoteCardBlock(qUniqueId, rawQuestionText) {
+    const tpl = getActiveNoteTemplate();
+    const item = tpl && tpl.items ? tpl.items[qUniqueId] : null;
+    const hasNote = item && item.note && item.note.trim() !== "";
+    const encodedQ = encodeURIComponent(rawQuestionText || "");
+
+    let noteDisplayHtml = '';
+    if (hasNote) {
+        noteDisplayHtml = `
+            <div class="mt-2 p-3 bg-emerald-50/90 border-l-4 border-emerald-600 rounded-r-lg text-sm text-emerald-950 leading-relaxed">
+                <div class="text-[11px] font-bold text-emerald-700 mb-0.5"><i class="fa-solid fa-note-sticky mr-1"></i> ${escapeHtml(tpl.name)}៖</div>
+                <div class="whitespace-pre-wrap">${escapeHtml(item.note)}</div>
+            </div>
+        `;
+    }
+
+    const editBtn = tpl.isImported
+        ? `<span class="text-[11px] text-indigo-600 font-bold"><i class="fa-solid fa-globe mr-1"></i> Note ចែករំលែកពី ${escapeHtml(tpl.owner || '')}</span>`
+        : `<button onclick="openMyNoteEditor('${qUniqueId}', '${encodedQ}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-100 hover:bg-emerald-200 text-emerald-800 text-xs font-bold rounded-md border border-emerald-300 shadow-sm">
+               <i class="fa-solid fa-pen-to-square"></i> My Note (${escapeHtml(tpl.name)})
+           </button>`;
+
+    return `
+        <div class="mt-3 pt-2.5 border-t border-slate-200/80">
+            <div class="flex items-center justify-between">${editBtn}</div>
+            ${noteDisplayHtml}
+        </div>
+    `;
+}
+
+function openMyNoteEditor(qUniqueId, encodedQuestionText) {
+    const tpl = getActiveNoteTemplate();
+    if (tpl.isImported) {
+        alert("នេះជា Note ដែលទាញយកពីអ្នកដទៃ (Read-Only)។ សូមប្តូរទៅ គម្រូទី ១, ២, ឬ ៣ របស់អ្នកដើម្បីកែសម្រួល!");
+        return;
+    }
+    editingNoteQId = qUniqueId;
+    const existing = (tpl.items && tpl.items[qUniqueId]) ? tpl.items[qUniqueId] : { note: "", highlights: [] };
+    editingNoteHighlights = Array.isArray(existing.highlights) ? [...existing.highlights] : [];
+
+    document.getElementById('editor-tpl-name').innerText = tpl.name;
+    document.getElementById('editor-question-preview').innerText = decodeURIComponent(encodedQuestionText || "");
+    document.getElementById('editor-note-textarea').value = existing.note || "";
+    renderEditorHighlightTags();
+    document.getElementById('modal-my-note-editor').classList.remove('hidden');
+}
+
+function closeMyNoteEditor() {
+    document.getElementById('modal-my-note-editor').classList.add('hidden');
+    editingNoteQId = null;
+}
+
+function highlightSelectedTextInEditor() {
+    const sel = window.getSelection ? window.getSelection().toString().trim() : "";
+    if (!sel) {
+        alert("សូមអូសជ្រើសរើសពាក្យនៅក្នុងប្រអប់សំណួរខាងលើជាមុនសិន!");
+        return;
+    }
+    if (!editingNoteHighlights.includes(sel)) {
+        editingNoteHighlights.push(sel);
+        renderEditorHighlightTags();
+    }
+}
+
+function removeEditorHighlightTag(idx) {
+    editingNoteHighlights.splice(idx, 1);
+    renderEditorHighlightTags();
+}
+
+function renderEditorHighlightTags() {
+    const box = document.getElementById('editor-highlights-tags');
+    if (!box) return;
+    if (editingNoteHighlights.length === 0) {
+        box.innerHTML = '<span class="text-xs text-slate-400">មិនទាន់មានពាក្យ Highlight ទេ</span>';
+        return;
+    }
+    box.innerHTML = editingNoteHighlights.map((txt, i) => `
+        <span class="inline-flex items-center gap-1.5 bg-emerald-100 text-emerald-900 text-xs font-bold px-2.5 py-1 rounded-full border border-emerald-300">
+            ${escapeHtml(txt)}
+            <button onclick="removeEditorHighlightTag(${i})" class="text-rose-600 hover:text-rose-800 font-bold">&times;</button>
+        </span>
+    `).join('');
+}
+
+function saveMyNoteEditor() {
+    if (!editingNoteQId) return;
+    const tpl = getActiveNoteTemplate();
+    const noteText = document.getElementById('editor-note-textarea').value.trim();
+
+    if (!tpl.items) tpl.items = {};
+    if (!noteText && editingNoteHighlights.length === 0) {
+        delete tpl.items[editingNoteQId];
+    } else {
+        tpl.items[editingNoteQId] = {
+            note: noteText,
+            highlights: [...editingNoteHighlights]
+        };
+    }
+    saveMyNotesState();
+    closeMyNoteEditor();
+    if (appState.activeTab === 'lesson') renderLessonMode();
+    else if (appState.activeTab === 'checklist') renderChecklist();
+}
+
+function deleteCurrentQuestionNote() {
+    if (!editingNoteQId) return;
+    const tpl = getActiveNoteTemplate();
+    if (tpl.items && tpl.items[editingNoteQId]) {
+        delete tpl.items[editingNoteQId];
+        saveMyNotesState();
+    }
+    closeMyNoteEditor();
+    if (appState.activeTab === 'lesson') renderLessonMode();
+    else if (appState.activeTab === 'checklist') renderChecklist();
+}
+
+/* ========================================================= */
+/* PUBLIC SHARE NOTE, APPROVAL, BELL 🔔 & USER ACCESS TOGGLE  */
+/* ========================================================= */
+function openPublicNotesModal(tab = 'browse') {
+    refreshNoteTemplateSelectors();
+    document.getElementById('modal-public-notes').classList.remove('hidden');
+    switchPublicNotesTab(tab);
+}
+
+function closePublicNotesModal() {
+    document.getElementById('modal-public-notes').classList.add('hidden');
+}
+
+function switchPublicNotesTab(tab) {
+    ['browse', 'share', 'requests'].forEach(t => {
+        const btn = document.getElementById(`pub-tab-${t}`);
+        const panel = document.getElementById(`pub-panel-${t}`);
+        if (btn) {
+            btn.className = (t === tab)
+                ? "flex-1 py-3 px-2 border-b-2 border-indigo-600 text-indigo-700 bg-white relative"
+                : "flex-1 py-3 px-2 border-b-2 border-transparent text-slate-500 hover:bg-slate-100 relative";
+        }
+        if (panel) {
+            if (t === tab) panel.classList.remove('hidden');
+            else panel.classList.add('hidden');
+        }
+    });
+
+    if (tab === 'browse') loadPublicNotesList();
+    else if (tab === 'share') loadMySharedNotesManager();
+    else if (tab === 'requests') loadIncomingRequestsUI();
+}
+
+// ១. Share គម្រូ Note ទៅកាន់ Firebase Public Notes
+async function publishMyNoteToPublic() {
+    if (!firebaseDb || !currentUsername) { alert("សូម Login ជាមុនសិន!"); return; }
+    const tplId = document.getElementById('share-template-select').value;
+    const shareType = document.getElementById('share-type-select').value;
+    const tpl = myNotesState.templates[tplId];
+
+    if (!tpl || !tpl.items || Object.keys(tpl.items).length === 0) {
+        alert("គម្រូ Note នេះមិនទាន់មានទិន្នន័យ Note ឬ Highlight នៅឡើយទេ! សូមសរសេរ Note យ៉ាងតិច ១ សំណួរសិន។");
+        return;
+    }
+
+    const ownerKey = sanitizeFirebaseKey(currentUsername);
+    const noteId = `${ownerKey}_${tpl.id}`;
+    const ref = firebaseDb.ref(`public_notes/${noteId}`);
+
+    try {
+        const snap = await ref.get();
+        const existingApproved = (snap.exists() && snap.val().approvedUsers) ? snap.val().approvedUsers : {};
+
+        await ref.set({
+            noteId: noteId,
+            owner: currentUsername,
+            ownerKey: ownerKey,
+            title: tpl.name,
+            shareType: shareType,
+            itemCount: Object.keys(tpl.items).length,
+            items: tpl.items,
+            approvedUsers: existingApproved,
+            updatedAt: Date.now()
+        });
+        alert(`✓ បានចែករំលែក "${tpl.name}" ទៅកាន់ Public ដោយជោគជ័យ!`);
+        loadMySharedNotesManager();
+    } catch (e) {
+        alert("មានបញ្ហាក្នុងការចែករំលែក៖ " + e.message);
+    }
+}
+
+// ២. បង្ហាញបញ្ជី Public Notes ទាំងអស់សម្រាប់ទាញយក ឬស្នើសុំសិទ្ធិ
+async function loadPublicNotesList() {
+    const container = document.getElementById('public-notes-list-container');
+    if (!container || !firebaseDb) return;
+    container.innerHTML = '<div class="text-center py-6 text-slate-400 text-sm">កំពុងទាញយកបញ្ជី Public Notes...</div>';
+
+    try {
+        const snap = await firebaseDb.ref('public_notes').get();
+        if (!snap.exists()) {
+            container.innerHTML = '<div class="text-center py-8 text-slate-400 text-sm">មិនទាន់មាន Note ចែករំលែកជាសាធារណៈនៅឡើយទេ។</div>';
+            return;
+        }
+        const myKey = sanitizeFirebaseKey(currentUsername);
+        const notes = Object.values(snap.val()).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+        container.innerHTML = '';
+
+        notes.forEach(n => {
+            const isMine = n.ownerKey === myKey;
+            const isFull = n.shareType === 'full';
+            const myAccessObj = n.approvedUsers ? n.approvedUsers[myKey] : null;
+            const isApprovedAndEnabled = myAccessObj && myAccessObj.enabled === true;
+
+            let actionBtnHtml = '';
+            if (isMine) {
+                actionBtnHtml = `<span class="text-xs font-bold text-slate-500 bg-slate-100 px-3 py-1.5 rounded-lg">Note របស់អ្នក</span>`;
+            } else if (isFull || isApprovedAndEnabled) {
+                actionBtnHtml = `<button onclick="pullSharedNoteToMyList('${n.noteId}')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-4 py-2 rounded-lg shadow-sm flex items-center gap-1.5">
+                    <i class="fa-solid fa-download"></i> ទាញយកចូលបញ្ជី Note
+                </button>`;
+            } else {
+                const safeTitle = encodeURIComponent(n.title || '');
+                actionBtnHtml = `<button onclick="openRequestNoteModal('${n.noteId}', '${n.ownerKey}', '${escapeHtml(n.owner)}', '${safeTitle}')" class="bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold px-4 py-2 rounded-lg shadow-sm flex items-center gap-1.5">
+                    <i class="fa-solid fa-lock"></i> ស្នើសុំសិទ្ធិ (Request)
+                </button>`;
+            }
+
+            const badge = isFull
+                ? `<span class="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2 py-0.5 rounded-full">Full Share</span>`
+                : `<span class="bg-amber-100 text-amber-800 text-[10px] font-bold px-2 py-0.5 rounded-full">Approval Share</span>`;
+
+            const card = document.createElement('div');
+            card.className = "bg-white p-4 rounded-xl border border-slate-200 shadow-sm flex flex-wrap justify-between items-center gap-3";
+            card.innerHTML = `
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="font-bold text-sm text-slate-800">${escapeHtml(n.title)}</span>
+                        ${badge}
+                    </div>
+                    <div class="text-xs text-slate-500 mt-1">
+                        ម្ចាស់ Note៖ <strong class="text-indigo-700">${escapeHtml(n.owner)}</strong> • មានចំណាំចំនួន <strong>${n.itemCount || 0} សំណួរ</strong>
+                    </div>
+                </div>
+                <div>${actionBtnHtml}</div>
+            `;
+            container.appendChild(card);
+        });
+    } catch (e) {
+        container.innerHTML = '<div class="text-rose-500 text-sm text-center py-4">មិនអាចទាញយកទិន្នន័យបានទេ!</div>';
+    }
+}
+
+// ៣. ទាញយក Note ដែលអនុញ្ញាតរួច ចូលទៅក្នុងបញ្ជី Note របស់ខ្លួន
+async function pullSharedNoteToMyList(noteId) {
+    if (!firebaseDb) return;
+    try {
+        const snap = await firebaseDb.ref(`public_notes/${noteId}`).get();
+        if (!snap.exists()) { alert("Note នេះត្រូវបានលុបហើយ!"); return; }
+        const data = snap.val();
+        const myKey = sanitizeFirebaseKey(currentUsername);
+
+        if (data.shareType === 'approval') {
+            const access = data.approvedUsers ? data.approvedUsers[myKey] : null;
+            if (!access || access.enabled !== true) {
+                alert("អ្នកមិនមានសិទ្ធិប្រើប្រាស់ Note នេះទេ ឬម្ចាស់ Note បានបិទសិទ្ធិហើយ!");
+                return;
+            }
+        }
+
+        const localId = `imp_${noteId}`;
+        myNotesState.templates[localId] = {
+            id: localId,
+            name: `${data.title} (${data.owner})`,
+            isImported: true,
+            sourceNoteId: noteId,
+            owner: data.owner,
+            items: data.items || {}
+        };
+        myNotesState.activeTemplateId = localId;
+        saveMyNotesState();
+        closePublicNotesModal();
+        if (appState.activeTab === 'lesson') renderLessonMode();
+        else if (appState.activeTab === 'checklist') renderChecklist();
+        alert(`✓ បានទាញយក "${data.title}" ចូលក្នុងបញ្ជី My Note របស់អ្នកដោយជោគជ័យ!`);
+    } catch (e) {
+        alert("បរាជ័យក្នុងការទាញយក Note!");
+    }
+}
+
+// ៤. បើកប្រអប់សរសេរ Message ស្នើសុំសិទ្ធិ Note
+function openRequestNoteModal(noteId, ownerKey, ownerName, encodedTitle) {
+    requestingNoteObj = { noteId, ownerKey, ownerName, title: decodeURIComponent(encodedTitle) };
+    document.getElementById('req-target-note-info').innerText = `ស្នើសុំ Note៖ "${requestingNoteObj.title}" ពីម្ចាស់គណនី៖ ${ownerName}`;
+    document.getElementById('req-message-input').value = "";
+    document.getElementById('modal-request-note').classList.remove('hidden');
+}
+
+function closeRequestNoteModal() {
+    document.getElementById('modal-request-note').classList.add('hidden');
+    requestingNoteObj = null;
+}
+
+async function submitNoteAccessRequest() {
+    if (!requestingNoteObj || !firebaseDb || !currentUsername) return;
+    const msg = document.getElementById('req-message-input').value.trim() || "សូមអនុញ្ញាតប្រើប្រាស់ Note នេះផង!";
+    const myKey = sanitizeFirebaseKey(currentUsername);
+    const reqId = `${requestingNoteObj.noteId}_${myKey}`;
+
+    try {
+        await firebaseDb.ref(`note_requests/${requestingNoteObj.ownerKey}/${reqId}`).set({
+            reqId: reqId,
+            noteId: requestingNoteObj.noteId,
+            noteTitle: requestingNoteObj.title,
+            fromUser: currentUsername,
+            fromUserKey: myKey,
+            message: msg,
+            status: 'pending',
+            timestamp: Date.now()
+        });
+        closeRequestNoteModal();
+        alert("✓ បានផ្ញើសំណើសុំទៅម្ចាស់ Note ដោយជោគជ័យ! សូមរង់ចាំម្ចាស់ Note យល់ព្រម (Approve)។");
+    } catch (e) {
+        alert("មិនអាចផ្ញើសំណើបានទេ!");
+    }
+}
+
+// ៥. កណ្តឹងជូនដំណឹង 🔔 តាមដានសំណើសុំ Note ដោយស្វ័យប្រវត្តិ (Real-time)
+function startNotificationBellListener() {
+    stopNotificationBellListener();
+    if (!firebaseDb || !currentUsername) return;
+    const myKey = sanitizeFirebaseKey(currentUsername);
+    bellListenerRef = firebaseDb.ref(`note_requests/${myKey}`);
+    bellListenerRef.on('value', (snap) => {
+        let pendingCount = 0;
+        if (snap.exists()) {
+            Object.values(snap.val()).forEach(r => {
+                if (r.status === 'pending') pendingCount++;
+            });
+        }
+        ['sidebar-bell-badge', 'lesson-bell-badge', 'pub-tab-bell-badge'].forEach(id => {
+            const el = document.getElementById(id);
+            if (!el) return;
+            if (pendingCount > 0) {
+                el.innerText = pendingCount;
+                el.classList.remove('hidden');
+            } else {
+                el.classList.add('hidden');
+            }
+        });
+    });
+}
+
+function stopNotificationBellListener() {
+    if (bellListenerRef) {
+        bellListenerRef.off();
+        bellListenerRef = null;
+    }
+}
+
+// ៦. បង្ហាញបញ្ជីសំណើសុំ Note ចូល (Tab កណ្តឹង 🔔)
+async function loadIncomingRequestsUI() {
+    const container = document.getElementById('incoming-requests-container');
+    if (!container || !firebaseDb || !currentUsername) return;
+    const myKey = sanitizeFirebaseKey(currentUsername);
+    container.innerHTML = '<div class="text-center py-6 text-slate-400 text-sm">កំពុងពិនិត្យសំណើ...</div>';
+
+    const snap = await firebaseDb.ref(`note_requests/${myKey}`).get();
+    if (!snap.exists()) {
+        container.innerHTML = '<div class="text-center py-8 text-slate-400 text-sm">មិនមានសំណើសុំ Note ថ្មីទេ។</div>';
+        return;
+    }
+    const pendingReqs = Object.values(snap.val()).filter(r => r.status === 'pending').sort((a,b) => b.timestamp - a.timestamp);
+    if (pendingReqs.length === 0) {
+        container.innerHTML = '<div class="text-center py-8 text-slate-400 text-sm">មិនមានសំណើសុំ Note ដែលកំពុងរង់ចាំទេ។</div>';
+        return;
+    }
+
+    container.innerHTML = '';
+    pendingReqs.forEach(r => {
+        const card = document.createElement('div');
+        card.className = "bg-white p-4 rounded-xl border border-amber-200 shadow-sm space-y-2.5";
+        card.innerHTML = `
+            <div class="flex justify-between items-start gap-2">
+                <div>
+                    <div class="text-sm font-bold text-slate-800"><i class="fa-solid fa-user text-indigo-600 mr-1"></i> ${escapeHtml(r.fromUser)}</div>
+                    <div class="text-xs text-slate-500">ស្នើសុំប្រើ Note៖ <strong class="text-emerald-700">${escapeHtml(r.noteTitle)}</strong></div>
+                </div>
+                <span class="text-[10px] bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full font-bold">កំពុងរង់ចាំ</span>
+            </div>
+            <div class="bg-slate-50 p-2.5 rounded-lg border border-slate-200 text-xs text-slate-700 italic">
+                "${escapeHtml(r.message)}"
+            </div>
+            <div class="flex justify-end gap-2 pt-1">
+                <button onclick="respondToNoteRequest('${r.reqId}', '${r.noteId}', '${r.fromUserKey}', '${escapeHtml(r.fromUser)}', false)" class="bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold text-xs px-4 py-1.5 rounded-lg">បដិសេធ</button>
+                <button onclick="respondToNoteRequest('${r.reqId}', '${r.noteId}', '${r.fromUserKey}', '${escapeHtml(r.fromUser)}', true)" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs px-4 py-1.5 rounded-lg shadow-sm">✓ យល់ព្រម (Approve)</button>
+            </div>
+        `;
+        container.appendChild(card);
+    });
+}
+
+async function respondToNoteRequest(reqId, noteId, fromUserKey, fromUserName, isApproved) {
+    if (!firebaseDb || !currentUsername) return;
+    const myKey = sanitizeFirebaseKey(currentUsername);
+
+    try {
+        if (isApproved) {
+            await firebaseDb.ref(`public_notes/${noteId}/approvedUsers/${fromUserKey}`).set({
+                username: fromUserName,
+                userKey: fromUserKey,
+                enabled: true,
+                approvedAt: Date.now()
+            });
+        }
+        await firebaseDb.ref(`note_requests/${myKey}/${reqId}`).update({
+            status: isApproved ? 'approved' : 'rejected'
+        });
+        loadIncomingRequestsUI();
+    } catch (e) {
+        alert("មានបញ្ហាក្នុងការឆ្លើយតបសំណើ!");
+    }
+}
+
+// ៧. បញ្ជី Note ដែលម្ចាស់បាន Share & តារាង Toggle បិទ/បើកសិទ្ធិតាមឈ្មោះ User នីមួយៗ
+async function loadMySharedNotesManager() {
+    const container = document.getElementById('my-shared-notes-container');
+    if (!container || !firebaseDb || !currentUsername) return;
+    const myKey = sanitizeFirebaseKey(currentUsername);
+    container.innerHTML = '<div class="text-center py-4 text-slate-400 text-xs">កំពុងផ្ទុក...</div>';
+
+    const snap = await firebaseDb.ref('public_notes').get();
+    if (!snap.exists()) {
+        container.innerHTML = '<div class="text-slate-400 text-xs text-center py-4">អ្នកមិនទាន់បាន Share Note ណាមួយទេ។</div>';
+        return;
+    }
+
+    const myNotes = Object.values(snap.val()).filter(n => n.ownerKey === myKey);
+    if (myNotes.length === 0) {
+        container.innerHTML = '<div class="text-slate-400 text-xs text-center py-4">អ្នកមិនទាន់បាន Share Note ណាមួយទេ។</div>';
+        return;
+    }
+
+    container.innerHTML = '';
+    myNotes.forEach(n => {
+        const usersList = n.approvedUsers ? Object.values(n.approvedUsers) : [];
+        let usersHtml = '';
+        if (usersList.length === 0) {
+            usersHtml = `<div class="text-xs text-slate-400 italic py-2">មិនទាន់មានអ្នកស្នើសុំ/ប្រើប្រាស់ Note នេះទេ។</div>`;
+        } else {
+            usersHtml = usersList.map(u => `
+                <div class="flex justify-between items-center py-2 px-3 bg-slate-50 rounded-lg border border-slate-200">
+                    <span class="text-xs font-bold text-slate-700"><i class="fa-solid fa-user-check text-emerald-600 mr-1.5"></i> ${escapeHtml(u.username)}</span>
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <span class="text-[11px] font-bold ${u.enabled ? 'text-emerald-600' : 'text-rose-500'}">${u.enabled ? 'បើក (ON)' : 'បិទ (OFF)'}</span>
+                        <input type="checkbox" class="sr-only access-toggle-checkbox" ${u.enabled ? 'checked' : ''} onchange="toggleUserNoteAccess('${n.noteId}', '${u.userKey}', this.checked)">
+                        <div class="access-toggle-bg relative w-10 h-5 bg-slate-300 rounded-full transition-colors">
+                            <div class="access-toggle-dot absolute left-0.5 top-0.5 w-4 h-4 bg-white rounded-full shadow transition-transform"></div>
+                        </div>
+                    </label>
+                </div>
+            `).join('');
+        }
+
+        const card = document.createElement('div');
+        card.className = "bg-white p-4 rounded-xl border border-slate-200 shadow-sm space-y-3";
+        card.innerHTML = `
+            <div class="flex justify-between items-center border-b pb-2">
+                <div>
+                    <span class="font-bold text-sm text-slate-800">${escapeHtml(n.title)}</span>
+                    <span class="ml-2 text-[10px] font-bold px-2 py-0.5 rounded-full ${n.shareType === 'full' ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-amber-800'}">
+                        ${n.shareType === 'full' ? 'Full Share' : 'Approval Share'}
+                    </span>
+                </div>
+                <button onclick="deleteMySharedNote('${n.noteId}')" class="text-rose-500 hover:text-rose-700 text-xs font-bold"><i class="fa-solid fa-trash"></i> ដកចេញពី Public</button>
+            </div>
+            <div class="space-y-2">
+                <div class="text-xs font-bold text-slate-500">បញ្ជីអ្នកប្រើប្រាស់ដែលមានសិទ្ធិ (បិទ/បើក Toggle)៖</div>
+                ${usersHtml}
+            </div>
+        `;
+        container.appendChild(card);
+    });
+}
+
+async function toggleUserNoteAccess(noteId, targetUserKey, isEnabled) {
+    if (!firebaseDb) return;
+    try {
+        await firebaseDb.ref(`public_notes/${noteId}/approvedUsers/${targetUserKey}/enabled`).set(isEnabled);
+        loadMySharedNotesManager();
+    } catch (e) {
+        alert("មិនអាចកែប្រែសិទ្ធិបានទេ!");
+    }
+}
+
+async function deleteMySharedNote(noteId) {
+    if (!confirm("តើអ្នកពិតជាចង់ដក Note នេះចេញពី Public មែនទេ?")) return;
+    if (!firebaseDb) return;
+    await firebaseDb.ref(`public_notes/${noteId}`).remove();
+    loadMySharedNotesManager();
+}
+
+// ៨. ពិនិត្យសិទ្ធិ Note ដែលបានទាញយក (បើម្ចាស់ Note បិទ Toggle OFF -> ដកសិទ្ធិចេញភ្លាមៗ)
+async function verifyImportedNotesAccess() {
+    if (!firebaseDb || !currentUsername) return;
+    const myKey = sanitizeFirebaseKey(currentUsername);
+    let changed = false;
+
+    for (const key of Object.keys(myNotesState.templates)) {
+        const tpl = myNotesState.templates[key];
+        if (tpl.isImported && tpl.sourceNoteId) {
+            try {
+                const snap = await firebaseDb.ref(`public_notes/${tpl.sourceNoteId}`).get();
+                if (!snap.exists()) {
+                    delete myNotesState.templates[key];
+                    changed = true;
+                } else {
+                    const data = snap.val();
+                    if (data.shareType === 'approval') {
+                        const access = data.approvedUsers ? data.approvedUsers[myKey] : null;
+                        if (!access || access.enabled !== true) {
+                            delete myNotesState.templates[key];
+                            changed = true;
+                        }
+                    }
+                }
+            } catch (e) {}
+        }
+    }
+
+    if (changed) {
+        if (!myNotesState.templates[myNotesState.activeTemplateId]) {
+            myNotesState.activeTemplateId = 'tpl_1';
+        }
+        saveMyNotesState();
+        if (appState.activeTab === 'lesson') renderLessonMode();
+        else if (appState.activeTab === 'checklist') renderChecklist();
+    }
+}
 /* ========================================================= */
 /* ផ្នែកទី ៣៖ PWA & FULLSCREEN LOGIC                          */
 /* ========================================================= */
