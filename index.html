@@ -774,6 +774,28 @@
                         </div>
                     </div>
 
+
+
+
+
+                    <!-- ប៊ូតុង និងប្រអប់ពន្យល់ពី AI សម្រាប់ Game Mode (បង្ហាញពេលឆ្លើយរួច) -->
+                        <div id="quiz-ai-wrapper" class="hidden mb-6">
+                            <button id="btn-quiz-ai-explain" onclick="askAIForCurrentQuizQuestion()" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold rounded-lg shadow-sm transition-colors">
+                                <i class="fa-solid fa-wand-magic-sparkles"></i> ✨ ពន្យល់ & ពាក្យគន្លឹះ (AI)
+                            </button>
+                            <div id="quiz-ai-box" class="hidden mt-2.5 p-4 bg-indigo-50/90 border-l-4 border-indigo-500 rounded-r-lg shadow-inner"></div>
+                        </div>
+
+
+
+
+
+
+
+
+
+                    
+
                     <!-- ផ្ទាំងបញ្ចប់ការប្រឡងក្នុង Game Mode -->
                     <div id="quiz-completed-area" class="hidden text-center py-10">
                         <h2 id="quiz-completed-title" class="text-3xl font-bold text-slate-800 mb-2">ការប្រឡងបានបញ្ចប់!</h2>
@@ -1902,21 +1924,7 @@ const MODULE_KEYS = ['Basic', 'Medicine', 'Surgery', 'Gyneco', 'Pediatric'];
 let currentModuleData = [];
 let currentModuleName = 'Basic';
 
-// វចនានុក្រមពាក្យគន្លឹះវេជ្ជសាស្ត្រ (Medical Buzzwords & Exam Keywords)
-const MEDICAL_KEYWORDS_DICT = [
-    "លើកលែងតែ", "មិនមែន", "មិនពិត", "មិនត្រឹមត្រូវ", "មិនត្រូវ", "ហាមឃាត់", "ញឹកញាប់ជាងគេ", "ញឹកញាប់បំផុត",
-    "សំខាន់ជាងគេ", "ដំបូងបំផុត", "ដំបូងគេ", "សមស្របបំផុត", "ត្រឹមត្រូវជាងគេ", "តិចតួចបំផុត", "មូលហេតុចំបង",
-    "រោគវិនិច្ឆ័យ", "ការព្យាបាល", "ផលវិបាក", "ភ្នាក់ងារបង្ករោគ", "សញ្ញាដំបូង", "កត្តាគ្រោះថ្នាក់",
-    "Koplik", "Reed-Sternberg", "Reed – Sternberg", "Brudzinski", "Kernig", "Murphy", "McBurney",
-    "Cushing", "Tetralogy of Fallot", "Hirschsprung", "Henoch-Schönlein", "Henochschonlein", "Kawasaki",
-    "Jones Major", "Apgar", "Pyloric stenosis", "Intussusception", "Bronchiolitis", "Epiglottitis",
-    "Croup", "Stridor", "Wheezing", "Anaphylaxis", "Hypoglycemia", "Hyperbilirubinemia", "Surfactant",
-    "Empyema", "Hematuria", "Glomerulonephritis", "Nephrotic", "Hemolytic-uremic", "Thalassemia",
-    "Leukemia", "Hodgkin", "Meningitis", "Encephalitis", "Sepsis", "Shock", "Ectopic", "Preeclampsia",
-    "Eclampsia", "Placenta previa", "Abruptio", "RSV", "DTaP", "BCG", "OPV", "IPV", "ECG", "MRI", "CT",
-    "P. falciparum", "Japanese encephalitis", "Group B streptococcus", "Staphylococcus aureus", "E. coli",
-    "Streptococcus pneumoniae", "Chlamydia trachomatis", "Shigella", "Salmonella", "Rotavirus", "Giardiasis"
-];
+
 
 let appSettings = {
     shuffleQuestions: true,
@@ -1998,24 +2006,201 @@ function escapeRegExp(s) {
     return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
-// Highlight ពាក្យគន្លឹះពណ៌លឿងស្រាល នៅពេលបើកប៊ូតុង 🔑 Keywords
-function applyKeywordHighlight(rawText, customKeywords = null) {
-    const safeText = escapeHtml(rawText);
-    if (!appSettings.showKeywords || !safeText) return safeText;
+/* ========================================================= */
+/* AI EXPLANATION & SMART KEYWORD EXTRACTION (FIREBASE CACHE)*/
+/* ========================================================= */
+let aiExplanationCache = {}; // ផ្ទុកបណ្តោះអាសន្នក្នុង Memory
 
-    let kwList = [...MEDICAL_KEYWORDS_DICT];
-    if (Array.isArray(customKeywords) && customKeywords.length > 0) {
-        kwList = [...customKeywords, ...kwList];
+// ទាញ Cache AI ពី Firebase មកទុកមុន (ដើម្បីឲ្យសំណួរដែលធ្លាប់សួរ AI រួច Highlight លឿងដោយស្វ័យប្រវត្តិ)
+async function preloadAIExplanationsFromFirebase() {
+    if (!firebaseDb) return;
+    try {
+        const snap = await firebaseDb.ref('ai_explanations').get();
+        if (snap.exists()) {
+            aiExplanationCache = snap.val() || {};
+            if (appState.activeTab === 'lesson') renderLessonMode();
+            else if (appState.activeTab === 'checklist') renderChecklist();
+            else if (appState.activeTab === 'quiz') renderQuiz();
+        }
+    } catch (e) {
+        console.warn("AI cache preload skipped:", e);
     }
-    // តម្រៀបពាក្យវែងមុនដើម្បីកុំឲ្យ Match កាត់ពាក់កណ្តាលពាក្យ
-    const uniqueSorted = [...new Set(kwList.filter(k => k && String(k).trim().length > 1))]
-        .sort((a, b) => b.length - a.length);
-
-    if (uniqueSorted.length === 0) return safeText;
-    const regex = new RegExp(`(${uniqueSorted.map(escapeRegExp).join('|')})`, 'gi');
-    return safeText.replace(regex, '<mark class="kw-highlight">$1</mark>');
 }
 
+// Highlight ពាក្យគន្លឹះពី AI (ពណ៌លឿង) + ពាក្យ Highlight ផ្ទាល់ខ្លួនរបស់ User (ពណ៌បៃតង)
+function renderQuestionWithKeywordsAndMyNotes(rawText, customKeywords, qUniqueId) {
+    let html = escapeHtml(rawText || "");
+    if (!html) return '(សំណួរមានរូបភាពខាងក្រោម)';
+
+    const safeKey = sanitizeFirebaseKey(qUniqueId);
+    const aiData = aiExplanationCache[safeKey] || aiExplanationCache[qUniqueId];
+
+    // ១. Highlight ពាក្យគន្លឹះដែល AI ចាប់បាន (ពេលប៊ូតុង 🔑 Keywords បើក ON)
+    if (appSettings.showKeywords) {
+        let kwList = [];
+        if (aiData && Array.isArray(aiData.keywords)) kwList = kwList.concat(aiData.keywords);
+        if (Array.isArray(customKeywords)) kwList = kwList.concat(customKeywords);
+
+        const uniqueKw = [...new Set(kwList.filter(k => k && String(k).trim().length > 1))]
+            .sort((a, b) => b.length - a.length);
+
+        uniqueKw.forEach(kw => {
+            const safeKw = escapeHtml(String(kw).trim());
+            const re = new RegExp(`(?![^<]*>)(${escapeRegExp(safeKw)})`, 'gi');
+            html = html.replace(re, '<mark class="kw-highlight">$1</mark>');
+        });
+    }
+
+    // ២. Highlight ផ្ទាល់ខ្លួនរបស់ User ពី My Note (ពណ៌បៃតង)
+    const tpl = (typeof getActiveNoteTemplate === 'function') ? getActiveNoteTemplate() : null;
+    const item = tpl && tpl.items ? tpl.items[qUniqueId] : null;
+    if (item && Array.isArray(item.highlights) && item.highlights.length > 0) {
+        const sortedUser = [...new Set(item.highlights.filter(h => h && h.trim().length > 0))]
+            .sort((a, b) => b.length - a.length);
+        sortedUser.forEach(phrase => {
+            const safePhrase = escapeHtml(phrase.trim());
+            const re = new RegExp(`(?![^<]*>)(${escapeRegExp(safePhrase)})`, 'gi');
+            html = html.replace(re, '<mark class="user-highlight">$1</mark>');
+        });
+    }
+
+    return html;
+}
+
+// រក្សាទុកឈ្មោះអនុគមន៍ចាស់កុំឲ្យ Error កន្លែងផ្សេង
+function applyKeywordHighlight(rawText, customKeywords = null, qUniqueId = '') {
+    return renderQuestionWithKeywordsAndMyNotes(rawText, customKeywords, qUniqueId);
+}
+
+// ហៅ AI ពន្យល់ និងចាប់យកពាក្យគន្លឹះ (ពិនិត្យ Firebase Cache មុនជានិច្ច)
+async function askAIForQuestion(qUniqueId, encodedQ, encodedCorrect, encodedIncorrect, boxElementId, qHeadingId, indexPrefix = '') {
+    const box = document.getElementById(boxElementId);
+    if (!box) return;
+
+    const questionText = decodeURIComponent(encodedQ || "");
+    const correctText = decodeURIComponent(encodedCorrect || "");
+    let incorrectArr = [];
+    try { incorrectArr = JSON.parse(decodeURIComponent(encodedIncorrect || "%5B%5D")); } catch (e) {}
+
+    box.classList.remove('hidden');
+    box.innerHTML = `<div class="flex items-center gap-2 text-indigo-700 text-sm font-bold animate-pulse">
+        <i class="fa-solid fa-wand-magic-sparkles"></i> AI កំពុងវិភាគសំណួរ និងចាប់យកពាក្យគន្លឹះ...
+    </div>`;
+
+    const safeKey = sanitizeFirebaseKey(qUniqueId);
+
+    try {
+        // ១. ពិនិត្យក្នុង Memory ឬ Firebase Cache មុន
+        if (!aiExplanationCache[safeKey] && firebaseDb) {
+            const snap = await firebaseDb.ref(`ai_explanations/${safeKey}`).get();
+            if (snap.exists()) {
+                aiExplanationCache[safeKey] = snap.val();
+            }
+        }
+
+        // ២. បើមិនទាន់មានក្នុង Firebase ទេ ទើបហៅទៅ Render Backend AI
+        if (!aiExplanationCache[safeKey]) {
+            const res = await fetch(BACKEND + "/ai-explain", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    question: questionText,
+                    correct: correctText,
+                    incorrect: incorrectArr
+                })
+            });
+            const result = await res.json();
+            if (!result.success) throw new Error(result.message || "AI Error");
+
+            const savedPayload = {
+                keywords: Array.isArray(result.keywords) ? result.keywords : [],
+                explanation: result.explanation || "",
+                createdAt: Date.now()
+            };
+            aiExplanationCache[safeKey] = savedPayload;
+
+            if (firebaseDb) {
+                firebaseDb.ref(`ai_explanations/${safeKey}`).set(savedPayload).catch(() => {});
+            }
+        }
+
+        const aiData = aiExplanationCache[safeKey];
+
+        // ៣. Highlight ពាក្យគន្លឹះលើអត្ថបទសំណួរភ្លាមៗ
+        if (!appSettings.showKeywords) {
+            appSettings.showKeywords = true;
+            updateKeywordsButtonsUI();
+        }
+        const headingEl = document.getElementById(qHeadingId);
+        if (headingEl) {
+            headingEl.innerHTML = `${indexPrefix}${renderQuestionWithKeywordsAndMyNotes(questionText, null, qUniqueId)}`;
+        }
+
+        // ៤. បង្ហាញបញ្ជីពាក្យគន្លឹះ និងការពន្យល់
+        const kwBadges = (aiData.keywords || []).map(k =>
+            `<span class="inline-block bg-yellow-100 text-amber-900 border border-yellow-300 text-xs font-bold px-2.5 py-0.5 rounded-full">🔑 ${escapeHtml(k)}</span>`
+        ).join(' ');
+
+        box.innerHTML = `
+            <div class="space-y-2.5">
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="text-xs font-bold text-indigo-800 mr-1"><i class="fa-solid fa-wand-magic-sparkles"></i> ពាក្យគន្លឹះ AI៖</span>
+                    ${kwBadges || '<span class="text-xs text-slate-400">គ្មាន</span>'}
+                </div>
+                <div class="text-sm text-slate-800 leading-relaxed whitespace-pre-wrap border-t border-indigo-200/70 pt-2">
+                    <strong class="text-indigo-900">💡 ការពន្យល់ពី AI៖</strong><br>${escapeHtml(aiData.explanation)}
+                </div>
+            </div>
+        `;
+    } catch (err) {
+        box.innerHTML = `<div class="text-rose-600 text-xs font-bold">⚠️ មិនអាចភ្ជាប់ AI បានទេ៖ ${escapeHtml(err.message)}</div>`;
+    }
+}
+
+// សម្រាប់ប៊ូតុង AI ក្នុង Game Mode
+function askAIForCurrentQuizQuestion() {
+    const q = quizState.questions[quizState.currentIndex];
+    if (!q) return;
+    const correctObj = q.options.find(o => o.isCorrect);
+    const correctText = correctObj ? correctObj.text : "";
+    const incorrectArr = q.options.filter(o => !o.isCorrect).map(o => o.text);
+    const qInfoPrefix = `<span class="text-slate-400 font-normal text-sm block mb-1">[${q.module || currentModuleName}] សំណួរដើមទី ${q.originalIndex}</span>`;
+
+    askAIForQuestion(
+        q.id,
+        encodeURIComponent(q.question || ""),
+        encodeURIComponent(correctText),
+        encodeURIComponent(JSON.stringify(incorrectArr)),
+        'quiz-ai-box',
+        'quiz-question-text',
+        qInfoPrefix
+    );
+}
+
+// បង្កើត HTML ប៊ូតុង AI សម្រាប់ Lesson និង Checklist
+function buildAIButtonBlock(qUniqueId, questionText, correctText, incorrectArr, uniqueDomSuffix, indexPrefixHtml = '') {
+    const boxId = `ai-box-${uniqueDomSuffix}`;
+    const headingId = `q-head-${uniqueDomSuffix}`;
+    const encQ = encodeURIComponent(questionText || "");
+    const encC = encodeURIComponent(correctText || "");
+    const encI = encodeURIComponent(JSON.stringify(incorrectArr || []));
+    const safePrefix = indexPrefixHtml.replace(/'/g, "\\'");
+
+    return `
+        <div class="mt-3">
+            <button onclick="askAIForQuestion('${qUniqueId}', '${encQ}', '${encC}', '${encI}', '${boxId}', '${headingId}', '${safePrefix}')" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold rounded-md border border-indigo-200 shadow-sm transition-colors">
+                <i class="fa-solid fa-wand-magic-sparkles"></i> ✨ ពន្យល់ & ពាក្យគន្លឹះ (AI)
+            </button>
+            <div id="${boxId}" class="hidden mt-2 p-3.5 bg-indigo-50/80 border-l-4 border-indigo-500 rounded-r-md shadow-inner"></div>
+        </div>
+    `;
+}
+
+
+
+
+
+    
 function updateKeywordsButtonsUI() {
     const isOn = !!appSettings.showKeywords;
     const activeClasses = "bg-yellow-100 text-amber-900 border-yellow-400";
@@ -2092,7 +2277,8 @@ function initQuizApplication() {
     loadAppState();
     loadStudyPlan();
     loadMyNotesState();
-startNotificationBellListener();
+    startNotificationBellListener();
+    preloadAIExplanationsFromFirebase();
     updateKeywordsButtonsUI();
     
     for (const mod in appState.moduleData) {
@@ -2108,6 +2294,11 @@ startNotificationBellListener();
         checkAndShowCalendarPopupOnLogin();
     }, 600);
 }
+
+
+
+
+    
 
 function hasUnfinishedSession(mState) {
     if (!mState || !Array.isArray(mState.questions) || mState.questions.length === 0) return false;
@@ -2710,16 +2901,16 @@ function renderLessonMode() {
             `;
         }
 
-        // ចំណុចសំខាន់ទាំង ៣ ដែលបានកែសម្រាប់ភ្ជាប់ My Note និង Highlight
         const qUniqueId = `${q.module || currentModuleName}_${q.id}`;
         const qRendered = q.question ? renderQuestionWithKeywordsAndMyNotes(q.question, q.keywords, qUniqueId) : '(សំណួរមានរូបភាពខាងក្រោម)';
 
         item.innerHTML = `
             <div class="absolute top-0 right-0 bg-slate-200 text-slate-600 font-bold text-xs px-3 py-1.5 rounded-bl-lg rounded-tr-lg">${moduleBadgeText}</div>
-            <h3 class="selectable-q-text text-base font-normal text-slate-800 mb-3 pt-2 leading-relaxed">${qRendered}</h3>
+            <h3 id="q-head-lesson-${realIndex}" class="selectable-q-text text-base font-normal text-slate-800 mb-3 pt-2 leading-relaxed">${qRendered}</h3>
             ${imageHtml}
             <div class="mt-4">${optionsHtml}</div>
             ${noteHtml}
+            ${buildAIButtonBlock(qUniqueId, q.question, q.correct, q.incorrect, 'lesson-' + realIndex)}
             ${renderMyNoteCardBlock(qUniqueId, q.question)}
         `;
         container.appendChild(item);
@@ -2815,7 +3006,7 @@ function renderQuiz(isTimeUp = false) {
     trackerS.innerText = `ពិន្ទុ: ${quizState.score}`;
 
     let qInfo = `[${q.module || currentModuleName}] សំណួរដើមទី ${q.originalIndex}`;
-    const qRendered = q.question ? applyKeywordHighlight(q.question, q.keywords) : '(សូមពិនិត្យមើលរូបភាពសំណួរខាងក្រោម)';
+    const qRendered = q.question ? renderQuestionWithKeywordsAndMyNotes(q.question, q.keywords, q.id) : '(សូមពិនិត្យមើលរូបភាពសំណួរខាងក្រោម)';
     document.getElementById('quiz-question-text').innerHTML = `<span class="text-slate-400 font-normal text-sm block mb-1">${qInfo}</span>${qRendered}`;
 
     const imgContainer = document.getElementById('quiz-image-container');
@@ -2881,9 +3072,17 @@ function renderQuiz(isTimeUp = false) {
     const feedback = document.getElementById('quiz-feedback');
     const noteWrapper = document.getElementById('quiz-note-wrapper');
     const noteContent = document.getElementById('quiz-note-content');
+    const aiWrapper = document.getElementById('quiz-ai-wrapper');
+    const aiBox = document.getElementById('quiz-ai-box');
     
     noteContent.classList.add('hidden');
     noteContent.innerHTML = q.note || '';
+
+    // កំណត់ប្រអប់ AI ឡើងវិញរាល់ពេលប្តូរសំណួរ
+    if (aiBox) {
+        aiBox.classList.add('hidden');
+        aiBox.innerHTML = '';
+    }
 
     if (quizState.hasAnsweredCurrent) {
         feedback.classList.remove('hidden');
@@ -2899,6 +3098,7 @@ function renderQuiz(isTimeUp = false) {
 
         if (q.note) noteWrapper.classList.remove('hidden');
         else noteWrapper.classList.add('hidden');
+        if (aiWrapper) aiWrapper.classList.remove('hidden');
         
         document.querySelectorAll('input[name="answer_radio"]').forEach(input => {
             const parent = input.parentNode;
@@ -2916,6 +3116,7 @@ function renderQuiz(isTimeUp = false) {
     } else {
         feedback.classList.add('hidden');
         noteWrapper.classList.add('hidden');
+        if (aiWrapper) aiWrapper.classList.add('hidden');
         if(appSettings.autoNext) btnSubmit.classList.add('hidden');
         else btnSubmit.classList.remove('hidden');
         btnNext.classList.add('hidden');
@@ -2961,6 +3162,7 @@ function submitAnswer() {
     }
 
     if (currentQ.note) document.getElementById('quiz-note-wrapper').classList.remove('hidden');
+    document.getElementById('quiz-ai-wrapper')?.classList.remove('hidden');
 
     document.querySelectorAll('input[name="answer_radio"]').forEach(input => {
         input.disabled = true;
@@ -2988,6 +3190,8 @@ function submitAnswer() {
         document.getElementById('btn-next').classList.remove('hidden');
     }
 }
+//------ this End -----
+    
 
 function nextQuestion() {
     quizState.currentIndex++;
@@ -3005,7 +3209,6 @@ function renderChecklist() {
     const container = document.getElementById('checklist-container');
     container.innerHTML = '';
     if(!quizState.checklistProgress) quizState.checklistProgress = {};
-
 
     if(!quizState.questions || quizState.questions.length === 0) {
         container.innerHTML = '<div class="text-center py-10 text-slate-500">គ្មានសំណួរសម្រាប់បង្ហាញទេ។</div>';
@@ -3081,18 +3284,22 @@ function renderChecklist() {
             `;
         }
 
+        const correctOpt = q.options.find(o => o.isCorrect);
+        const correctText = correctOpt ? correctOpt.text : '';
+        const incorrectArr = q.options.filter(o => !o.isCorrect).map(o => o.text);
+
         let qInfo = `[${q.module || currentModuleName}] សំណួរដើមទី ${q.originalIndex}`;
         const qRendered = q.question ? renderQuestionWithKeywordsAndMyNotes(q.question, q.keywords, q.id) : '(សំណួរមានរូបភាពខាងក្រោម)';
 
         itemDiv.innerHTML = `
             <div class="absolute top-0 right-0 bg-slate-200 text-slate-600 font-bold text-xs px-3 py-1.5 rounded-bl-lg rounded-tr-lg shadow-sm">${qInfo}</div>
-            <h3 class="selectable-q-text text-base font-normal text-slate-800 mb-3 pt-2 leading-relaxed"><span class="text-emerald-700 font-bold mr-1">${index + 1}.</span> ${qRendered}</h3>
+            <h3 id="q-head-chk-${index}" class="selectable-q-text text-base font-normal text-slate-800 mb-3 pt-2 leading-relaxed"><span class="text-emerald-700 font-bold mr-1">${index + 1}.</span> ${qRendered}</h3>
             ${imageHtml}
             ${optionsHtml}
             ${actionHtml}
+            ${buildAIButtonBlock(q.id, q.question, correctText, incorrectArr, 'chk-' + index, '<span class="text-emerald-700 font-bold mr-1">' + (index + 1) + '.</span> ')}
             ${renderMyNoteCardBlock(q.id, q.question)}
         `;
-        
         container.appendChild(itemDiv);
         
         if(!isAnswered) {
@@ -3126,6 +3333,9 @@ function renderChecklist() {
     updateChecklistTracker();
     renderTracker();
 }
+
+
+    
 
 function checkChecklistAnswer(questionId) {
     const selected = document.querySelector(`input[name="chk_ans_${questionId}"]:checked`);
