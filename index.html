@@ -1,4 +1,1370 @@
-<script>
+<!DOCTYPE html>
+<html lang="km">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>កម្មវិធីត្រៀមប្រឡងថ្នាក់ជាតិ - វេជ្ជសាស្ត្រទូទៅ (General Medicine)</title>
+    
+    <script>
+      const manifest = {
+        name: "National General Medicine Quiz",
+        short_name: "GM Quiz",
+        start_url: window.location.href.split('?')[0],
+        display: "standalone",
+        background_color: "#ffffff",
+        theme_color: "#06a6e1",
+        orientation: "portrait",
+        icons: [
+          {
+            src: "https://raw.githubusercontent.com/chamroeunchet-blip/icon/refs/heads/main/android-chrome-192x192.png",
+            sizes: "192x192",
+            type: "image/png",
+            purpose: "any maskable"
+          },
+          {
+            src: "https://raw.githubusercontent.com/chamroeunchet-blip/icon/refs/heads/main/android-chrome-512x512.png",
+            sizes: "512x512",
+            type: "image/png",
+            purpose: "any maskable"
+          }
+        ]
+      };
+      const manifestLink = document.createElement('link');
+      manifestLink.rel = 'manifest';
+      manifestLink.href = 'data:application/manifest+json;charset=utf-8,' + encodeURIComponent(JSON.stringify(manifest));
+      document.head.appendChild(manifestLink);
+    </script>
+    
+    <meta name="theme-color" content="#06a6e1">
+    <link rel="apple-touch-icon" href="https://raw.githubusercontent.com/chamroeunchet-blip/icon/refs/heads/main/apple-touch-icon.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="General Medicine Quiz">
+
+    <meta property="og:title" content="National General Medicine Quiz">
+    <meta property="og:description" content="ព្យាយាម ធ្វើតេស្តសាកល្បង និងហ្វឹកហាត់ការចងចាំរបស់អ្នកឲ្យកាន់តែឆាប់ចាំ (General Medicine).">
+    <meta property="og:image" content="https://github.com/national-quiz-kh/midwifery/blob/main/web%20crawling.png?raw=true">
+
+    <link rel="icon" href="https://raw.githubusercontent.com/chamroeunchet-blip/icon/refs/heads/main/favicon.ico" type="image/x-icon">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=Battambang:wght@400;700&display=swap');
+      
+      html, body {
+        height: 100%;
+        margin: 0;
+        padding: 0;
+        background-color: transparent;
+        font-family: 'Battambang', Arial, system-ui, -apple-system, sans-serif;
+        overflow: hidden;
+        -webkit-user-select: none;
+        user-select: none;
+      }
+      input, select, textarea { user-select: text; -webkit-user-select: text; }
+      .selectable-q-text { user-select: text; -webkit-user-select: text; }
+
+      body::before {
+        content: "";
+        position: fixed;
+        top: -20px; left: -20px; right: -20px; bottom: -20px;
+        z-index: -1;
+        background-color: transparent; 
+        background-image: url('https://blogger.googleusercontent.com/img/a/AVvXsEjB0-hoKZLmrCiKRNoHVm7TVw4CPuXYnX0PKwsShzjI1qR4MVSoi8lrYKF7Zx2gUYBgZaYQIGsqJkP9i3Sjm38piq8g0MyYtEPqmTel8-ZCqACJYjEXKeOamA7fUm5JGu_Z8B25qZRANlEixmaMsoxI9nW1nkvKumuNGmTvDA5phOufQk_4Di4_1Eim=s16000');
+        background-repeat: no-repeat;
+        background-position: center center;
+        background-size: cover;
+        filter: blur(2.5px); 
+      }
+
+      /* SPLASH SCREEN */
+      #splash-screen {
+        position: fixed;
+        inset: 0;
+        background: linear-gradient(180deg, #ffffff 0%, #f0f7ff 100%);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        z-index: 999999;
+        transition: opacity 0.5s ease-out, visibility 0.5s ease-out;
+      }
+      #splash-screen img {
+        width: 120px;
+        height: 120px;
+        border-radius: 24px;
+        box-shadow: 0 10px 30px rgba(6, 166, 225, 0.2);
+        margin-bottom: 20px;
+        animation: splash-pulse 2s infinite ease-in-out;
+      }
+      .splash-spinner {
+        margin-top: 25px;
+        width: 30px;
+        height: 30px;
+        border: 3px solid rgba(6, 166, 225, 0.2);
+        border-radius: 50%;
+        border-top-color: #06a6e1;
+        animation: spin 1s ease-in-out infinite;
+      }
+      @keyframes splash-pulse {
+        0%, 100% { transform: scale(0.95); }
+        50% { transform: scale(1.05); }
+      }
+      @keyframes spin { to { transform: rotate(360deg); } }
+      .splash-hidden { opacity: 0; visibility: hidden; }
+
+      /* LOGIN STYLES */
+      #login-container {
+        height: 100vh;
+        overflow-y: auto; 
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 28px 16px;
+        box-sizing: border-box;
+      }
+      .login-card {
+        background: linear-gradient(180deg, #ffffff 0%, #fbfdff 100%);
+        padding: 28px 30px 22px 30px;
+        border-radius: 12px;
+        box-shadow: 0 10px 30px rgba(15,23,42,0.15);
+        width: 100%;
+        max-width: 520px;
+        box-sizing: border-box;
+        border: 1px solid rgba(15,23,42,0.03);
+        margin-top: 15px;
+      }
+      .login-input {
+        width: 100%;
+        padding: 12px 14px;
+        border: 1px solid #e5e7eb;
+        border-radius: 8px;
+        margin-bottom: 12px;
+        box-sizing: border-box;
+        font-size: 14px;
+        color: #111827;
+        background: #fff;
+        outline: none;
+        transition: box-shadow .12s, border-color .12s;
+      }
+      .login-input:focus {
+        border-color: #7dd3fc;
+        box-shadow: 0 6px 18px rgba(14,165,233,0.08);
+      }
+      .login-btn {
+        display: inline-block;
+        background: linear-gradient(180deg,#06a6e1,#0289cc);
+        color: #fff;
+        padding: 12px 14px;
+        border-radius: 8px;
+        border: 0;
+        cursor: pointer;
+        width: 100%;
+        font-weight: 700;
+        font-size: 15px;
+        box-shadow: 0 6px 18px rgba(3,105,161,0.12);
+      }
+      #msg { color: #dc2626; text-align: center; margin-top: 8px; min-height: 18px; white-space: pre-wrap; font-size: 14px; }
+      .social-row { display: flex; gap: 18px; align-items: center; justify-content: center; margin-top: 12px; }
+      .social { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+      .social .btn-circle {
+        width: 39px; height: 39px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+        box-shadow: 0 6px 18px rgba(2,6,23,0.06); border: 0; cursor: pointer; background: #fff;
+      }
+      .social img { width: 27px; height: 27px; object-fit: cover; }
+      .social small { display: block; font-size: 12px; color: #374151; margin-top: 6px; }
+
+      /* VIEWER */
+      #viewer {
+        display: none;
+        position: fixed;
+        top: 0; left: 0; right: 0; bottom: 0;
+        width: 100vw;
+        height: 100vh;
+        height: 100dvh;
+        background: #f1f5f9;
+        z-index: 100;
+      }
+
+      #logoutBtn { position: fixed; top: 4px; right: 12px; background: #ef4444; color: #fff; padding: 5px 12px; border-radius: 6px; border: 0; cursor: pointer; display: none; z-index: 2000; font-size: 13px; font-weight: bold; }
+      #waitingBox { display: none; position: fixed; top: 18px; left: 50%; transform: translateX(-50%); background: #f3f4f6; padding: 10px 14px; border-radius: 8px; box-shadow: 0 6px 20px rgba(0,0,0,0.08); z-index: 2000; }
+
+      .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.45); display: flex; align-items: center; justify-content: center; z-index: 3000; }
+      .popup { background: #fff; padding: 18px; border-radius: 12px; width: 360px; max-width: 92%; text-align: center; }
+      .popup img { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; margin: 0 auto 12px; }
+      .popup h3 { margin: 0 0 10px; font-size: 18px; color: #111; font-weight: bold; }
+      .popup .controls { display: flex; gap: 10px; justify-content: center; }
+      .btn-allow { background: #10b981; color: #fff; padding: 8px 12px; border-radius: 8px; border: 0; cursor: pointer; }
+      .btn-decline { background: #ef4444; color: #fff; padding: 8px 12px; border-radius: 8px; border: 0; cursor: pointer; }
+
+      .home-main { position: fixed; top: 4px; left: 6px; text-decoration: none; padding: 4px 12px; background-color: #709141; color: white; border-radius: 5px; font-size: 0.85em; z-index: 1000; }
+      .home-mini { position: fixed; top: 0px; left: 0px; width: 100%; height: 36px; background-color: black; color: white; z-index: 999; }
+
+      #fullscreenBtn {
+          position: fixed; top: 4px; left: 105px; background: #074915; color: white; padding: 4px 10px;
+          border-radius: 5px; border: 1px solid rgba(255,255,255,0.01); cursor: pointer; z-index: 1000;
+          font-size: 0.85em; display: none; align-items: center; gap: 6px;
+      }
+      @media (hover: hover) and (pointer: fine) { #fullscreenBtn { display: flex; } }
+
+      /* FULL SCREEN FOCUS MODE (Lesson, Game, Checklist) */
+      body.exam-focus-mode #top-black-bar,
+      body.exam-focus-mode #home-main-btn,
+      body.exam-focus-mode #fullscreenBtn,
+      body.exam-focus-mode #logoutBtn,
+      body.exam-focus-mode #main-app-header,
+      body.exam-focus-mode #main-tabs-nav {
+          display: none !important;
+      }
+      body.exam-focus-mode #viewer { padding-top: 0 !important; }
+      body.exam-focus-mode #sidebar-tracker { padding-top: 0 !important; }
+      body.exam-focus-mode #section-lesson,
+      body.exam-focus-mode #section-quiz,
+      body.exam-focus-mode #section-checklist {
+          border-radius: 0.75rem;
+          box-shadow: 0 10px 25px rgba(15, 23, 42, 0.08);
+          border: 1px solid #e2e8f0;
+      }
+      body.exam-focus-mode .btn-exit-focus-mode { display: inline-flex !important; }
+      body.exam-focus-mode .btn-mobile-sidebar-focus { display: inline-flex; }
+      @media (min-width: 768px) {
+          body.exam-focus-mode .btn-mobile-sidebar-focus { display: none !important; }
+      }
+
+      /* LIVE 3-BAR PROGRESS HUD (TOP-RIGHT + AUTO-MINIMIZE RIPPLE DOT) */
+      #live-progress-hud {
+          position: fixed;
+          top: 42px;
+          right: 14px;
+          z-index: 1800;
+          width: 245px;
+          max-width: calc(100vw - 28px);
+          background: rgba(255, 255, 255, 0.96);
+          backdrop-filter: blur(8px);
+          border: 1px solid #cbd5e1;
+          border-radius: 12px;
+          box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
+          transition: width 0.3s ease, height 0.3s ease, border-radius 0.3s ease, background 0.3s ease;
+      }
+      body.exam-focus-mode #live-progress-hud { top: 10px; }
+
+      #live-progress-hud.hud-minimized:not(.hidden) {
+          width: 28px !important;
+          height: 28px !important;
+          padding: 0 !important;
+          border-radius: 9999px !important;
+          background: #10b981 !important;
+          border: 2px solid #ffffff !important;
+          box-shadow: 0 3px 10px rgba(16, 185, 129, 0.45);
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          overflow: visible;
+      }
+      #live-progress-hud.hud-minimized #hud-expanded-view {
+          display: none !important;
+      }
+      #live-progress-hud:not(.hud-minimized) #hud-dot-view {
+          display: none !important;
+      }
+      #live-progress-hud.hud-minimized::before,
+      #live-progress-hud.hud-minimized::after {
+          content: "";
+          position: absolute;
+          inset: -2px;
+          border-radius: 9999px;
+          border: 2px solid rgba(16, 185, 129, 0.55);
+          animation: hudSoftWave 2.4s cubic-bezier(0.2, 0.6, 0.4, 1) infinite;
+          pointer-events: none;
+      }
+      #live-progress-hud.hud-minimized::after {
+          animation-delay: 1.2s;
+      }
+      @keyframes hudSoftWave {
+          0% { transform: scale(1); opacity: 0.65; }
+          100% { transform: scale(2.15); opacity: 0; }
+      }
+
+      .hud-mini-bar-track {
+          width: 100%; height: 6px; background: #e2e8f0; border-radius: 999px; overflow: hidden; margin-top: 3px;
+      }
+      .hud-mini-bar-fill {
+          height: 100%; border-radius: 999px; transition: width 0.5s ease; position: relative; overflow: hidden;
+      }
+      .hud-mini-bar-fill::after {
+          content: ""; position: absolute; inset: 0;
+          background: linear-gradient(90deg, transparent, rgba(255,255,255,0.45), transparent);
+          animation: shimmerSlide 1.8s infinite;
+      }
+      @keyframes shimmerSlide {
+          0% { transform: translateX(-100%); }
+          100% { transform: translateX(100%); }
+      }
+
+      /* AI KEYWORDS HIGHLIGHT (ពណ៌លឿង) & USER HIGHLIGHT (ពណ៌បៃតង) */
+      mark.kw-highlight {
+          background-color: #fef08a;
+          color: #713f12;
+          padding: 1px 4px;
+          border-radius: 4px;
+          font-weight: 600;
+          box-shadow: 0 1px 0 rgba(202, 138, 4, 0.35);
+      }
+      mark.user-highlight {
+          background-color: #bbf7d0;
+          color: #14532d;
+          padding: 1px 4px;
+          border-radius: 4px;
+          border-bottom: 2px solid #16a34a;
+      }
+      .access-toggle-checkbox:checked + .access-toggle-bg { background-color: #059669; }
+      .access-toggle-checkbox:checked + .access-toggle-bg .access-toggle-dot { transform: translateX(1.25rem); }
+
+      /* PWA BANNER */
+      .pwa-install-banner {
+          position: fixed; bottom: 20px; left: 20px; right: 20px; background: rgba(255, 255, 255, 0.95);
+          backdrop-filter: blur(10px); border-radius: 12px; padding: 16px; display: flex; align-items: center;
+          justify-content: space-between; box-shadow: 0 10px 40px rgba(0,0,0,0.2); z-index: 9999;
+          transform: translateY(150%); transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      }
+      .pwa-install-banner.show { transform: translateY(0); }
+
+      /* QUIZ APP SPECIFIC STYLES */
+      .correct-answer-highlight { background-color: #d1fae5; border-left: 4px solid #059669; }
+      .checklist-item { scroll-margin-top: 4.5rem; }
+      input:checked ~ #bg-toggle-q, input:checked ~ #bg-toggle-a, input:checked ~ #bg-toggle-auto, input:checked ~ #bg-toggle-cal-popup, input:checked ~ #bg-toggle-batch { background-color: #059669; }
+      input:checked ~ #dot-toggle-q, input:checked ~ #dot-toggle-a, input:checked ~ #dot-toggle-auto, input:checked ~ #dot-toggle-cal-popup, input:checked ~ #dot-toggle-batch { transform: translateX(1.25rem); }
+      .custom-scrollbar::-webkit-scrollbar { width: 6px; }
+      .custom-scrollbar::-webkit-scrollbar-track { background: #f1f5f9; }
+      .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+      .module-btn.active { background-color: #059669; color: white; border-color: #059669; }
+
+      /* 3D ANIMATED CHARGING BATTERY + BOTTOM LOADING BAR */
+      .battery-card-box {
+          background: radial-gradient(circle at center, #1e293b 0%, #0f172a 100%);
+          border-radius: 20px;
+          padding: 16px 20px;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: center;
+          box-shadow: 0 14px 30px rgba(2, 6, 23, 0.35), inset 0 1px 1px rgba(255,255,255,0.15);
+          border: 1px solid rgba(255,255,255,0.1);
+          position: relative;
+          overflow: hidden;
+      }
+      .battery-cap {
+          width: 44px; height: 11px;
+          background: linear-gradient(90deg, #94a3b8 0%, #f8fafc 50%, #64748b 100%);
+          border-radius: 6px 6px 0 0; margin-bottom: -2px; z-index: 2;
+          box-shadow: 0 -2px 8px rgba(255,255,255,0.2);
+      }
+      .battery-shell {
+          width: 112px; height: 185px;
+          background: linear-gradient(90deg, #0f172a 0%, #334155 32%, #1e293b 70%, #090d16 100%);
+          border: 3px solid rgba(226, 232, 240, 0.85);
+          border-radius: 18px; padding: 6px; position: relative;
+          display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden;
+          transition: box-shadow 0.5s ease, border-color 0.5s ease;
+      }
+      .battery-shell::before {
+          content: ""; position: absolute; top: 0; bottom: 0; left: 16%; width: 22%;
+          background: linear-gradient(90deg, rgba(255,255,255,0.03), rgba(255,255,255,0.18), rgba(255,255,255,0.02));
+          z-index: 6; pointer-events: none;
+      }
+      .battery-liquid {
+          width: 100%; height: 0%; border-radius: 11px; position: relative;
+          transition: height 0.7s cubic-bezier(0.22, 1, 0.36, 1), background 0.5s ease, box-shadow 0.5s ease;
+          z-index: 2; overflow: hidden;
+      }
+      .battery-liquid::after {
+          content: ""; position: absolute; inset: -40px 0 0 0;
+          background-image: repeating-linear-gradient(0deg, rgba(255,255,255,0.28) 0px, rgba(255,255,255,0.28) 10px, transparent 10px, transparent 22px);
+          animation: chargeBarsFlow 1.4s linear infinite;
+      }
+      .battery-charging-wave {
+          position: absolute; left: 0; right: 0; bottom: 0; height: 100%;
+          background: linear-gradient(0deg, transparent 0%, rgba(255,255,255,0.45) 50%, transparent 100%);
+          background-size: 100% 60px; animation: chargePulseUp 1.8s ease-in-out infinite;
+          z-index: 3; pointer-events: none;
+      }
+      @keyframes chargeBarsFlow { 0% { transform: translateY(22px); } 100% { transform: translateY(0px); } }
+      @keyframes chargePulseUp { 0% { transform: translateY(100%); opacity: 0; } 50% { opacity: 0.75; } 100% { transform: translateY(-100%); opacity: 0; } }
+      .battery-bolt-wrap {
+          position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+          z-index: 8; pointer-events: none;
+      }
+      .battery-bolt-svg { width: 44px; height: 62px; animation: boltGlowPulse 1.5s infinite ease-in-out; }
+      @keyframes boltGlowPulse {
+          0%, 100% { transform: scale(0.94); filter: drop-shadow(0 0 8px currentColor); opacity: 0.9; }
+          50% { transform: scale(1.08); filter: drop-shadow(0 0 18px currentColor); opacity: 1; }
+      }
+      .battery-pct-badge { font-size: 1.35rem; font-weight: 900; color: #ffffff; text-shadow: 0 2px 8px rgba(0,0,0,0.85); margin-top: 2px; }
+      .battery-bottom-loader-track {
+          width: 100%; height: 12px; background: rgba(255,255,255,0.14); border-radius: 999px;
+          overflow: hidden; border: 1px solid rgba(255,255,255,0.22); position: relative;
+      }
+      .battery-bottom-loader-fill {
+          height: 100%; border-radius: 999px; transition: width 0.6s ease, background 0.5s ease; position: relative; overflow: hidden;
+      }
+      .battery-bottom-loader-fill::after {
+          content: ""; position: absolute; inset: 0;
+          background-image: linear-gradient(45deg, rgba(255,255,255,0.32) 25%, transparent 25%, transparent 50%, rgba(255,255,255,0.32) 50%, rgba(255,255,255,0.32) 75%, transparent 75%, transparent);
+          background-size: 20px 20px; animation: stripeMove 1s linear infinite;
+      }
+      @keyframes stripeMove { 0% { background-position: 0 0; } 100% { background-position: 20px 0; } }
+    </style>
+</head>
+<body>
+
+  <!-- SPLASH SCREEN -->
+  <div id="splash-screen">
+    <img src="https://raw.githubusercontent.com/chamroeunchet-blip/icon/refs/heads/main/android-chrome-512x512.png" alt="Quiz Logo">
+    <h3 class="text-xl font-bold text-slate-900">National General Medicine Quiz</h3>
+    <p class="text-sm text-slate-500 mt-1">កំពុងដំណើរការ...</p>
+    <div class="splash-spinner"></div>
+  </div>
+
+  <!-- TOP BAR -->
+  <div id="top-black-bar" class="home-mini"></div>
+  <a id="home-main-btn" class="home-main" href="#">Home 🏡</a>
+  <button id="fullscreenBtn"><i class="fa-solid fa-expand"></i> Full Screen</button>
+  <button id="logoutBtn">Logout</button>
+
+  <!-- LOGIN SECTION -->
+  <div id="login-container">
+    <div class="login-card">
+      <h2 class="text-center mb-3.5 text-slate-900 text-xl font-bold">Login to General Medicine Quiz</h2>
+
+      <label for="username" class="block mb-1.5 text-slate-700 font-bold text-xs">Username</label>
+      <input id="username" type="text" class="login-input" placeholder="អក្សរធំផ្តើមអក្សរតូចបន្ទាប់">
+
+      <label for="password" class="block mb-1.5 text-slate-700 font-bold text-xs">Password</label>
+      <input id="password" type="password" class="login-input" placeholder="Your password">
+
+      <div class="flex items-center gap-2.5 mb-3.5">
+        <input id="stay" type="checkbox">
+        <label for="stay" class="text-xs text-black font-normal m-0">Stay Login (បន្តនៅក្នុងប្រព័ន្ធ)</label>
+      </div>
+
+      <button id="loginBtn" class="login-btn">Login (ចូល)</button>
+      <div id="msg"></div>
+
+      <div class="mt-3 text-center text-slate-500 text-xs leading-snug">
+        <div>One Account one device</div>
+        <span class="block text-emerald-700 font-bold my-1.5">ជូនពរលោកគ្រូ អ្នកគ្រូពេទ្យទាំងអស់ជោគជ័យក្នុងការប្រឡង</span>
+        <div class="text-black mt-1.5">
+          <p>(សូមកុំផ្តល់លេខសំងាត់របស់អ្នកដល់អ្នកដទៃ ពុំនោះទេអ្នកមិនអាច Login ចូលគណនេយ្យរបស់អ្នកបានទេ។)</p>
+          Easy to learn Register Now,<br> 1 Account $5/year and Renew only $2/year, <span class="text-red-600">👩‍⚕️👨‍⚕️</span> contact:
+        </div>
+
+        <div class="social-row">
+          <div class="social">
+            <a class="btn-circle" href="https://t.me/chet_chamroeun" target="_blank" title="Telegram">
+              <img src="https://blogger.googleusercontent.com/img/a/AVvXsEj46Ry9jeT_CFUKU-a8W5hxsXwQnfEWDhTRKrUUQ7CvkgDPOXWNcsKjwHbv-r7hzyrkeY4CWEPfPzOhqdmbPZzwijNSLSHdrISTo_mlVrn_eK0BVzPt2sykgG9sXPBxE1um6Sec02Zz4v7XIAIqSP9Ud2MuUTAEQeuyBMVOLmXYgSebKdyjnD-uHoWvWg=s16000" alt="Telegram">
+            </a>
+            <small>Telegram</small>
+          </div>
+          <div class="social">
+            <a class="btn-circle" href="https://m.me/chomraeun.chet" target="_blank" title="Messenger">
+              <img src="https://blogger.googleusercontent.com/img/a/AVvXsEjIw1bu_SFGar30bIlmncFL3SPBkh5I-9TxvQoUrEdNWezwl9USBe87z-HX2QnPRAg9WBrKVBi21PkFrYKTpOO4pixVWOwebKT7Wv_E0gDPwCy1it4rqisGZX0IOISML29ONJ6YkZH-6Ve9VRUHvyVTeFLsLUJL76xQY1Qe9s6RbngHB0h6ktjnSmjfsA=s16000" alt="Messenger">
+            </a>
+            <small>Messenger</small>
+          </div>
+          <div class="social">
+            <a class="btn-circle" href="tel:+85515631993" title="Call">
+              <img src="https://blogger.googleusercontent.com/img/a/AVvXsEh7wHCzEGU-XTiqrfMeMADGVGShejxb22cmrK5rybGY3TxOHTAMPENrAjk8DuutCoPaJrofuBoM76spdqvu7_KCng0frjehxA-J5S3sPCEqcq-nTA5tXh1mrV0RLQ-vcoy2h6HopFNl-p4ho51CWUVfHEMYpWhBeJjQ7jb6tQjMnwISH2MCyNCQbxtJHA=s16000" alt="Call">
+            </a>
+            <small>Call</small>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="waitingBox">Waiting for account owner to approve...</div>
+  <div id="approvalOverlay" style="display:none"></div>
+
+  <!-- ========================================================= -->
+  <!-- VIEWER: កម្មវិធី QUIZ វេជ្ជសាស្ត្រទូទៅ (GENERAL MEDICINE)    -->
+  <!-- ========================================================= -->
+  <div id="viewer" class="pt-9">
+    <!-- របារ Loading ៣ កម្រិតនៅផ្នែកខាងលើខាងស្តាំ (Auto-Minimize ជាចំណុចមូលតូចមានរលក) -->
+    <div id="live-progress-hud" onclick="handleHudContainerClick(event)" class="hidden hud-minimized p-2.5 text-xs" title="ចុចដើម្បីមើលវឌ្ឍនភាពសិក្សា">
+        <div id="hud-dot-view" class="w-full h-full flex items-center justify-center text-white text-[10px]">
+            <i class="fa-solid fa-chart-simple"></i>
+        </div>
+        <div id="hud-expanded-view">
+            <div class="flex justify-between items-center pb-1.5 mb-1.5 border-b border-slate-200">
+                <span class="font-bold text-slate-700 flex items-center gap-1.5">
+                    <i class="fa-solid fa-chart-simple text-emerald-600"></i> វឌ្ឍនភាពសិក្សា
+                </span>
+                <button onclick="minimizeLiveHud(event)" id="hud-collapse-btn" class="text-slate-500 hover:text-slate-800 px-1.5 py-0.5 rounded bg-slate-100 text-[11px] font-bold" title="បង្រួមទុក">
+                    <i class="fa-solid fa-minus"></i>
+                </button>
+            </div>
+            <div id="live-hud-body" class="space-y-2">
+                <div>
+                    <div class="flex justify-between text-[11px] font-bold text-slate-700">
+                        <span>ថ្ងៃនេះ (Day):</span>
+                        <span id="hud-day-text" class="text-emerald-700">ធ្វើ 0 | សល់ 0</span>
+                    </div>
+                    <div class="hud-mini-bar-track">
+                        <div id="hud-day-bar" class="hud-mini-bar-fill bg-emerald-500" style="width: 0%;"></div>
+                    </div>
+                </div>
+                <div>
+                    <div class="flex justify-between text-[11px] font-bold text-slate-700">
+                        <span id="hud-part-label">ផ្នែក Basic:</span>
+                        <span id="hud-part-text" class="text-sky-700">ធ្វើ 0 | សល់ 0</span>
+                    </div>
+                    <div class="hud-mini-bar-track">
+                        <div id="hud-part-bar" class="hud-mini-bar-fill bg-sky-500" style="width: 0%;"></div>
+                    </div>
+                </div>
+                <div>
+                    <div class="flex justify-between text-[11px] font-bold text-slate-700">
+                        <span>សរុប (All):</span>
+                        <span id="hud-all-text" class="text-amber-700">ធ្វើ 0 | សល់ 0</span>
+                    </div>
+                    <div class="hud-mini-bar-track">
+                        <div id="hud-all-bar" class="hud-mini-bar-fill bg-amber-500" style="width: 0%;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="text-slate-800 bg-slate-100 h-full overflow-hidden flex">
+        <!-- Sidebar Tracker & Public Share Note / My Note -->
+        <aside id="sidebar-tracker" class="fixed inset-y-0 left-0 z-40 w-72 bg-white border-r border-slate-200 shadow-2xl md:shadow-none transform -translate-x-full md:relative md:translate-x-0 transition-transform duration-300 flex flex-col pt-9 md:pt-0">
+            <div class="p-4 border-b flex justify-between items-center bg-slate-50">
+                <h2 class="font-bold text-lg text-emerald-800 flex items-center gap-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01"></path></svg>
+                    លំដាប់សំណួរ
+                </h2>
+                <button onclick="toggleSidebar()" class="md:hidden text-slate-500 hover:text-slate-800 bg-slate-200 p-1 rounded">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+
+            <div class="p-3 bg-gradient-to-r from-indigo-50 to-sky-50 border-b border-indigo-100 space-y-2 shrink-0">
+                <div class="flex gap-2">
+                    <button onclick="openPublicNotesModal('browse')" class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold py-2 px-3 rounded-lg shadow-sm flex items-center justify-center gap-1.5 transition-colors">
+                        <i class="fa-solid fa-earth-asia"></i> Public Share Note
+                    </button>
+                    <button onclick="openPublicNotesModal('requests')" class="relative bg-white hover:bg-amber-50 text-amber-600 border border-amber-300 px-3 py-2 rounded-lg shadow-sm flex items-center justify-center transition-colors" title="ដំណឹងស្នើសុំ Note">
+                        <i class="fa-solid fa-bell text-sm"></i>
+                        <span id="sidebar-bell-badge" class="hidden absolute -top-1.5 -right-1.5 bg-rose-600 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full min-w-[18px] text-center shadow">0</span>
+                    </button>
+                </div>
+                <div class="bg-white p-2 rounded-lg border border-slate-200 space-y-1.5">
+                    <div class="flex items-center justify-between text-[11px] font-bold text-slate-600">
+                        <span><i class="fa-solid fa-pen-nib text-emerald-600 mr-1"></i> គម្រូ My Note៖</span>
+                        <button onclick="renameActiveNoteTemplate()" class="text-sky-600 hover:text-sky-800 underline">✏️ Rename</button>
+                    </div>
+                    <select id="sidebar-note-template-select" onchange="switchNoteTemplate(this.value)" class="w-full text-xs font-bold text-slate-700 border border-slate-300 rounded px-2 py-1.5 bg-slate-50"></select>
+                </div>
+            </div>
+
+            <div class="p-4 bg-white text-xs text-slate-600 flex flex-col gap-2.5 border-b shrink-0 shadow-sm z-10">
+                <div class="flex items-center gap-2"><div class="w-4 h-4 rounded-full border border-slate-300 bg-white shadow-sm"></div> មិនទាន់ឆ្លើយ (Unanswered)</div>
+                <div class="flex items-center gap-2"><div class="w-4 h-4 rounded-full border-2 border-sky-400 bg-sky-100 shadow-sm"></div> កំពុងឆ្លើយ (Current)</div>
+                <div class="flex items-center gap-2"><div class="w-4 h-4 rounded-full border border-emerald-600 bg-emerald-500 shadow-sm"></div> ត្រូវ (Correct)</div>
+                <div class="flex items-center gap-2"><div class="w-4 h-4 rounded-full border border-red-600 bg-red-500 shadow-sm"></div> ខុស (Incorrect)</div>
+            </div>
+            <div id="question-circles-container" class="flex-1 overflow-y-auto custom-scrollbar p-4 flex flex-wrap gap-2.5 content-start bg-slate-50"></div>
+        </aside>
+
+        <div id="sidebar-overlay" class="fixed inset-0 bg-slate-900/40 z-30 hidden md:hidden backdrop-blur-sm transition-opacity" onclick="toggleSidebar()"></div>
+
+        <!-- Main Content -->
+        <main class="flex-1 h-full overflow-y-auto relative custom-scrollbar scroll-smooth">
+            <div class="max-w-4xl mx-auto p-4 md:p-6 pb-28">
+                <header id="main-app-header" class="text-center mb-6 relative flex items-center justify-center flex-col">
+                    <div class="w-full flex justify-between items-center mb-4 md:hidden">
+                        <button onclick="toggleSidebar()" class="p-2 text-slate-600 hover:bg-slate-200 rounded-md bg-white shadow-sm border border-slate-200">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+                        </button>
+                        <h1 class="text-lg font-bold text-emerald-700">ត្រៀមប្រឡង វេជ្ជសាស្ត្រទូទៅ</h1>
+                        <div class="w-10"></div> 
+                    </div>
+                    
+                    <h1 class="hidden md:block text-2xl md:text-3xl font-bold text-emerald-700 mb-1">កម្មវិធីត្រៀមប្រឡងថ្នាក់ជាតិ - វេជ្ជសាស្ត្រទូទៅ (General Medicine)</h1>
+                    <p class="text-slate-500 text-sm md:text-base mb-4">ជ្រើសរើសមុខវិជ្ជាខាងក្រោម (Basic, Medicine, Surgery, Gyneco, Pediatric)</p>
+
+                    <div class="flex flex-wrap justify-center gap-2 mb-2 w-full">
+                        <button onclick="switchModule('Basic')" id="mod-Basic" class="module-btn flex-1 min-w-[100px] py-2 px-3 bg-white border border-slate-300 rounded-md text-sm font-bold text-slate-600 hover:bg-slate-50 transition-colors shadow-sm active">Basic</button>
+                        <button onclick="switchModule('Medicine')" id="mod-Medicine" class="module-btn flex-1 min-w-[100px] py-2 px-3 bg-white border border-slate-300 rounded-md text-sm font-bold text-slate-600 hover:bg-slate-50 transition-colors shadow-sm">Medicine</button>
+                        <button onclick="switchModule('Surgery')" id="mod-Surgery" class="module-btn flex-1 min-w-[100px] py-2 px-3 bg-white border border-slate-300 rounded-md text-sm font-bold text-slate-600 hover:bg-slate-50 transition-colors shadow-sm">Surgery</button>
+                        <button onclick="switchModule('Gyneco')" id="mod-Gyneco" class="module-btn flex-1 min-w-[100px] py-2 px-3 bg-white border border-slate-300 rounded-md text-sm font-bold text-slate-600 hover:bg-slate-50 transition-colors shadow-sm">Gyneco</button>
+                        <button onclick="switchModule('Pediatric')" id="mod-Pediatric" class="module-btn flex-1 min-w-[100px] py-2 px-3 bg-white border border-slate-300 rounded-md text-sm font-bold text-slate-600 hover:bg-slate-50 transition-colors shadow-sm">Pediatric</button>
+                        <button onclick="switchModule('ALL')" id="mod-ALL" class="module-btn flex-1 min-w-[120px] py-2 px-3 bg-gradient-to-r from-emerald-500 to-teal-500 border border-transparent rounded-md text-sm font-bold text-white hover:from-emerald-600 hover:to-teal-600 transition-colors shadow-md">Quiz រួម (All)</button>
+                    </div>
+
+                    <div id="daily-goal-banner" class="w-full mt-2 bg-gradient-to-r from-sky-50 to-emerald-50 border border-emerald-200 rounded-lg p-3 flex flex-wrap items-center justify-between gap-2 text-xs md:text-sm shadow-sm hidden">
+                        <div class="flex items-center gap-2 font-bold text-emerald-800">
+                            <i class="fa-solid fa-calendar-check text-emerald-600 text-base"></i>
+                            <span id="banner-plan-text">ផែនការថ្ងៃនេះ៖ 0 / 0 សំណួរ</span>
+                        </div>
+                        <div class="flex items-center gap-3">
+                            <span id="banner-accuracy-text" class="bg-white px-2.5 py-1 rounded border border-slate-200 font-bold text-sky-700">អត្រាធ្វើត្រូវ៖ 0%</span>
+                            <button onclick="switchTab('plan')" class="text-emerald-700 underline font-bold hover:text-emerald-900">មើលប្រតិទិនលម្អិត</button>
+                        </div>
+                    </div>
+                </header>
+
+                <!-- TABS NAVIGATION -->
+                <div id="main-tabs-nav" class="flex bg-white rounded-t-lg shadow-sm overflow-hidden flex-wrap">
+                    <button id="tab-lesson" onclick="switchTab('lesson')" class="flex-1 py-3 px-2 text-center font-bold text-emerald-700 bg-emerald-50 border-b-2 border-emerald-600 transition-colors min-w-[110px]"><i class="fa-solid fa-book-open mr-1"></i> មេរៀន</button>
+                    <button id="tab-quiz" onclick="switchTab('quiz')" class="flex-1 py-3 px-2 text-center font-bold text-slate-500 hover:bg-slate-50 border-b-2 border-transparent transition-colors min-w-[110px]"><i class="fa-solid fa-gamepad mr-1"></i> Game Mode</button>
+                    <button id="tab-checklist" onclick="switchTab('checklist')" class="flex-1 py-3 px-2 text-center font-bold text-slate-500 hover:bg-slate-50 border-b-2 border-transparent transition-colors min-w-[110px]"><i class="fa-solid fa-list-check mr-1"></i> Checklist</button>
+                    <button id="tab-plan" onclick="switchTab('plan')" class="flex-1 py-3 px-2 text-center font-bold text-slate-500 hover:bg-slate-50 border-b-2 border-transparent transition-colors min-w-[120px]"><i class="fa-solid fa-calendar-days mr-1 text-rose-500"></i> ផែនការរៀនសូត្រ</button>
+                </div>
+
+                <!-- 1. Lesson Section -->
+                <div id="section-lesson" class="bg-white p-6 rounded-b-lg shadow-sm relative">
+                    <div class="sticky top-0 z-20 bg-white/95 backdrop-blur-sm py-3 mb-5 border-b flex flex-wrap justify-between items-center gap-3">
+                        <div class="flex items-center gap-2.5">
+                            <button onclick="toggleSidebar()" class="btn-mobile-sidebar-focus hidden p-2 text-slate-600 hover:bg-slate-200 rounded-md bg-slate-100 border border-slate-200 items-center justify-center" title="លំដាប់សំណួរ">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+                            </button>
+                            <h2 class="text-lg md:text-xl font-bold text-slate-800" id="lesson-title">មេរៀន Basic</h2>
+                        </div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <button onclick="toggleKeywordsHighlight()" id="btn-keywords-lesson" class="px-3 py-1.5 rounded-lg text-xs md:text-sm font-bold border transition-all flex items-center gap-1.5 shadow-sm bg-yellow-100 text-amber-900 border-yellow-400">
+                                🔑 AI Keywords: <span id="kw-status-lesson">ON</span>
+                            </button>
+                            <button onclick="openPublicNotesModal('browse')" class="px-3 py-1.5 rounded-lg text-xs md:text-sm font-bold border bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border-indigo-200 flex items-center gap-1.5 shadow-sm">
+                                <i class="fa-solid fa-share-nodes"></i> Share Note
+                            </button>
+                            <button onclick="openPublicNotesModal('requests')" class="relative px-2.5 py-1.5 rounded-lg text-xs md:text-sm font-bold border bg-amber-50 hover:bg-amber-100 text-amber-700 border-amber-300 flex items-center gap-1 shadow-sm" title="ដំណឹងស្នើសុំ Note">
+                                <i class="fa-solid fa-bell"></i>
+                                <span id="lesson-bell-badge" class="hidden absolute -top-1.5 -right-1.5 bg-rose-600 text-white text-[10px] font-bold px-1.5 rounded-full">0</span>
+                            </button>
+                            <button onclick="setExamFocusMode(false)" class="btn-exit-focus-mode hidden items-center justify-center w-9 h-9 rounded-md bg-slate-200 hover:bg-rose-500 hover:text-white text-slate-700 font-bold text-base transition-colors border border-slate-300 shadow-sm" title="បង្ហាញម៉ឺនុយ និងក្បាលទំព័រឡើងវិញ (Unhide)">
+                                <i class="fa-solid fa-xmark"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div id="lesson-container" class="space-y-8"></div>
+                </div>
+
+                <!-- 2. Quiz Section (Game Mode) -->
+                <div id="section-quiz" class="bg-white p-6 rounded-b-lg shadow-sm hidden">
+                    <div class="flex flex-wrap justify-between items-center mb-6 border-b pb-4 gap-3">
+                        <div class="flex flex-wrap items-center gap-2.5">
+                            <button onclick="toggleSidebar()" class="btn-mobile-sidebar-focus hidden p-2 text-slate-600 hover:bg-slate-200 rounded-md bg-slate-100 border border-slate-200 items-center justify-center" title="លំដាប់សំណួរ">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+                            </button>
+                            <span id="question-tracker" class="font-bold text-slate-600 bg-slate-100 px-3 py-1 rounded-md shadow-inner text-sm">សំណួរទី 1</span>
+                            <span id="score-tracker" class="font-bold text-emerald-600 bg-emerald-50 px-3 py-1 rounded-md border border-emerald-100 shadow-sm text-sm">ពិន្ទុ: 0</span>
+                            <span id="quiz-timer-display" class="hidden font-bold text-rose-600 bg-rose-50 px-3 py-1 rounded-md border border-rose-200 shadow-sm flex items-center gap-1.5 text-sm">
+                                <i class="fa-regular fa-clock"></i> <span id="quiz-timer-text">00:00</span>
+                            </span>
+                        </div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <button onclick="toggleKeywordsHighlight()" id="btn-keywords-quiz" class="px-2.5 py-2 rounded-md text-xs font-bold border transition-all flex items-center gap-1 shadow-sm bg-yellow-100 text-amber-900 border-yellow-400" title="បើក/បិទ AI Keywords">
+                                🔑 <span id="kw-status-quiz">ON</span>
+                            </button>
+                            <button onclick="openSettings()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-2 rounded-md text-sm font-bold border border-slate-200">កំណត់</button>
+                            <button onclick="promptRestart()" class="bg-red-50 hover:bg-red-100 text-red-600 px-3 py-2 rounded-md text-sm font-bold border border-red-100">ចាប់ផ្តើមថ្មី</button>
+                            <button onclick="setExamFocusMode(false)" class="btn-exit-focus-mode hidden items-center justify-center w-9 h-9 rounded-md bg-slate-200 hover:bg-rose-500 hover:text-white text-slate-700 font-bold text-base transition-colors border border-slate-300 shadow-sm" title="បង្ហាញម៉ឺនុយ និងក្បាលទំព័រឡើងវិញ (Unhide)">
+                                <i class="fa-solid fa-xmark"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="quiz-active-area" onclick="handleQuestionAreaClick(event)">
+                        <h3 id="quiz-question-text" class="selectable-q-text text-base font-normal text-slate-800 mb-4 leading-relaxed"></h3>
+                        <div id="quiz-image-container" class="mb-6 hidden">
+                            <img id="quiz-image" src="" alt="Question Image" class="max-w-full md:max-w-2xl h-auto rounded-lg shadow-sm border border-slate-200">
+                        </div>
+                        <div id="quiz-options-container" class="space-y-3 mb-6"></div>
+                        <div id="quiz-feedback" class="hidden p-4 rounded-lg mb-4 font-bold text-base"></div>
+                        
+                        <div id="quiz-note-wrapper" class="hidden mb-4">
+                            <button onclick="toggleQuizNote()" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-100 hover:bg-amber-200 text-amber-800 text-sm font-bold rounded-md border border-amber-300 shadow-sm">
+                                [បញ្ជាក់]
+                            </button>
+                            <div id="quiz-note-content" class="hidden mt-2 p-4 bg-amber-50 border-l-4 border-amber-500 text-slate-700 text-sm rounded-r-md leading-relaxed shadow-inner"></div>
+                        </div>
+
+                        <div id="quiz-ai-wrapper" class="hidden mb-6">
+                            <button id="btn-quiz-ai-explain" onclick="askAIForCurrentQuizQuestion()" class="inline-flex items-center gap-1.5 px-3.5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold rounded-lg shadow-sm transition-colors">
+                                <i class="fa-solid fa-wand-magic-sparkles"></i> ✨ ពន្យល់ & ពាក្យគន្លឹះ (AI)
+                            </button>
+                            <div id="quiz-ai-box" class="hidden mt-2.5 p-4 bg-indigo-50/90 border-l-4 border-indigo-500 rounded-r-lg shadow-inner"></div>
+                        </div>
+
+                        <div class="flex gap-4">
+                            <button id="btn-submit" onclick="submitAnswer()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-6 rounded-lg shadow-md w-full md:w-auto">បញ្ជូនចម្លើយ</button>
+                            <button id="btn-next" onclick="nextQuestion()" class="hidden bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-lg shadow-md w-full md:w-auto">សំណួរបន្ទាប់ &rarr;</button>
+                        </div>
+                    </div>
+
+                    <div id="quiz-completed-area" class="hidden text-center py-10">
+                        <h2 id="quiz-completed-title" class="text-3xl font-bold text-slate-800 mb-2">ការប្រឡងបានបញ្ចប់!</h2>
+                        <div class="text-5xl font-bold text-emerald-600 my-6" id="final-score-text"></div>
+                        <p id="round-completion-msg" class="text-slate-600 mb-6 font-bold"></p>
+                        <div class="flex flex-wrap justify-center gap-4">
+                            <button id="btn-show-results-quiz" onclick="openWrongAnswersPage('quiz')" class="bg-rose-600 hover:bg-rose-700 text-white font-bold py-3 px-8 rounded-lg shadow-md flex items-center gap-2">
+                                <i class="fa-solid fa-clipboard-check"></i> លទ្ធផល (ពិនិត្យសំណួរខុស)
+                            </button>
+                            <button onclick="forceRestart(true)" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-8 rounded-lg shadow-md">
+                                ធ្វើតេស្តជុំបន្ទាប់ (Repeat Round)
+                            </button>
+                            <button id="btn-next-batch-quiz" onclick="startNextQuestionBatch()" class="hidden bg-sky-600 hover:bg-sky-700 text-white font-bold py-3 px-8 rounded-lg shadow-md flex items-center gap-2">
+                                <i class="fa-solid fa-forward-step"></i> <span id="next-batch-text-quiz">ធ្វើ 20 សំណួរបន្តទៀត</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3. Checklist Section -->
+                <div id="section-checklist" class="bg-white p-6 rounded-b-lg shadow-sm hidden">
+                    <div class="sticky top-0 z-20 bg-white/95 backdrop-blur-sm py-3 mb-6 border-b flex flex-wrap justify-between items-center gap-3">
+                        <div class="flex items-center gap-3">
+                            <button onclick="toggleSidebar()" class="btn-mobile-sidebar-focus hidden p-2 text-slate-600 hover:bg-slate-200 rounded-md bg-slate-100 border border-slate-200 items-center justify-center" title="លំដាប់សំណួរ">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+                            </button>
+                            <h2 class="text-lg md:text-xl font-bold text-slate-800">Checklist Mode</h2>
+                            <span id="checklist-tracker" class="font-bold text-emerald-600 bg-emerald-50 px-3 py-1 rounded-md border border-emerald-100 text-sm">បញ្ចប់: 0/0</span>
+                        </div>
+                        <div class="flex items-center gap-2 flex-wrap">
+                            <button onclick="toggleKeywordsHighlight()" id="btn-keywords-chk" class="px-2.5 py-2 rounded-md text-xs font-bold border transition-all flex items-center gap-1 shadow-sm bg-yellow-100 text-amber-900 border-yellow-400" title="បើក/បិទ AI Keywords">
+                                🔑 <span id="kw-status-chk">ON</span>
+                            </button>
+                            <button onclick="openSettings()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-2 rounded-md text-sm font-bold border border-slate-200">កំណត់</button>
+                            <button onclick="promptRestart()" class="bg-red-50 hover:bg-red-100 text-red-600 px-3 py-2 rounded-md text-sm font-bold border border-red-100">ចាប់ផ្តើមថ្មី</button>
+                            <button onclick="setExamFocusMode(false)" class="btn-exit-focus-mode hidden items-center justify-center w-9 h-9 rounded-md bg-slate-200 hover:bg-rose-500 hover:text-white text-slate-700 font-bold text-base transition-colors border border-slate-300 shadow-sm" title="បង្ហាញម៉ឺនុយ និងក្បាលទំព័រឡើងវិញ (Unhide)">
+                                <i class="fa-solid fa-xmark"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div id="checklist-container" class="space-y-8"></div>
+                    <div id="checklist-completed-message" class="hidden text-center py-8 mt-8 border-t border-slate-200 bg-emerald-50 rounded-lg">
+                        <h3 class="text-2xl font-bold text-emerald-600 mb-4">អបអរសាទរ! អ្នកបានពិនិត្យគ្រប់សំណួរហើយ។</h3>
+                        <div class="flex flex-wrap justify-center gap-4">
+                            <button onclick="openWrongAnswersPage('checklist')" class="bg-rose-600 hover:bg-rose-700 text-white font-bold py-2.5 px-6 rounded-lg shadow-md flex items-center gap-2">
+                                <i class="fa-solid fa-clipboard-check"></i> លទ្ធផល (ពិនិត្យសំណួរខុស)
+                            </button>
+                            <button onclick="forceRestart(true)" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-6 rounded-lg shadow-md">
+                                ធ្វើតេស្តជុំបន្ទាប់ (Repeat Round)
+                            </button>
+                            <button id="btn-next-batch-chk" onclick="startNextQuestionBatch()" class="hidden bg-sky-600 hover:bg-sky-700 text-white font-bold py-2.5 px-6 rounded-lg shadow-md flex items-center gap-2">
+                                <i class="fa-solid fa-forward-step"></i> <span id="next-batch-text-chk">ធ្វើ 20 សំណួរបន្តទៀត</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 4. Study Plan Section -->
+                <div id="section-plan" class="bg-white p-6 rounded-b-lg shadow-sm hidden">
+                    <div class="border-b pb-4 mb-6 flex flex-wrap justify-between items-center gap-4">
+                        <div>
+                            <h2 class="text-xl font-bold text-slate-800 flex items-center gap-2">
+                                <i class="fa-solid fa-bullseye text-rose-500"></i> ការកំណត់ផែនការរៀនសូត្រ & ប្រតិទិន (Study Planner & Calendar)
+                            </h2>
+                            <p class="text-sm text-slate-500 mt-1">កំណត់កាលបរិច្ឆេទប្រឡង ឬចំនួនថ្ងៃ ដើម្បីបង្កើតប្រតិទិនសិក្សាប្រចាំថ្ងៃ និងតាមដានថាមពលនៃការសិក្សា</p>
+                        </div>
+
+                        <label class="flex items-center gap-3 cursor-pointer bg-slate-50 px-4 py-2.5 rounded-xl border border-slate-200 shadow-sm">
+                            <span class="text-xs md:text-sm font-bold text-slate-700">
+                                <i class="fa-solid fa-bell text-amber-500 mr-1"></i> បង្ហាញ Pop-up ប្រតិទិនពេល Login៖
+                            </span>
+                            <div class="relative shrink-0">
+                                <input type="checkbox" id="plan-popup-toggle-main" onchange="togglePopupSetting(this)" class="sr-only" checked>
+                                <div class="block bg-slate-300 w-11 h-6 rounded-full transition-colors" id="bg-toggle-cal-popup"></div>
+                                <div class="dot absolute left-1 top-1 bg-white w-4 h-4 rounded-full transition-transform shadow" id="dot-toggle-cal-popup"></div>
+                            </div>
+                        </label>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-6 items-stretch">
+                        <div class="lg:col-span-8 flex flex-col justify-between space-y-5">
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 bg-slate-50 p-5 rounded-xl border border-slate-200">
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 mb-1.5">១. ជ្រើសរើសរបៀបកំណត់ថ្ងៃ៖</label>
+                                    <select id="plan-input-mode" onchange="togglePlanInputType()" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white font-bold text-slate-700">
+                                        <option value="date">កំណត់កាលបរិច្ឆេទប្រឡង (Exam Date)</option>
+                                        <option value="days">កំណត់ចំនួនថ្ងៃរៀន (Number of Days)</option>
+                                    </select>
+                                </div>
+
+                                <div id="plan-date-wrapper">
+                                    <label class="block text-xs font-bold text-slate-700 mb-1.5">២. កាលបរិច្ឆេទប្រឡង៖</label>
+                                    <input type="date" id="plan-exam-date" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white">
+                                </div>
+
+                                <div id="plan-days-wrapper" class="hidden">
+                                    <label class="block text-xs font-bold text-slate-700 mb-1.5">២. ចំនួនថ្ងៃត្រូវរៀនសរុប៖</label>
+                                    <input type="number" id="plan-total-days" min="1" max="365" value="30" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white" placeholder="ឧ. 30 ថ្ងៃ">
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-bold text-slate-700 mb-1.5">៣. គោលដៅ Repeat សរុប (ដើម្បីចាំ ១០០%)៖</label>
+                                    <select id="plan-target-repeats" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm bg-white font-bold text-emerald-700">
+                                        <option value="3">៣ ដង (កម្រិតមូលដ្ឋាន - ងាយចាំ)</option>
+                                        <option value="4" selected>៤ ដង (កម្រិតណែនាំ - អត្រាត្រូវខ្ពស់ ~៩៥%)</option>
+                                        <option value="5">៥ ដង (កម្រិតច្បាស់លាស់ - ១០០% Mastery)</option>
+                                    </select>
+                                </div>
+
+                                <div class="md:col-span-3 flex flex-wrap justify-between items-center gap-3 pt-2 border-t border-slate-200 mt-1">
+                                    <button onclick="openCalendarPopupManual()" class="bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 font-bold py-2 px-4 rounded-lg text-xs md:text-sm flex items-center gap-2">
+                                        <i class="fa-solid fa-eye text-sky-600"></i> មើលគំរូ Pop-up ប្រតិទិន
+                                    </button>
+                                    <button onclick="calculateAndSaveStudyPlan()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-6 rounded-lg shadow-md text-sm flex items-center gap-2">
+                                        <i class="fa-solid fa-calculator"></i> បង្កើត និងរក្សាទុកផែនការ (Generate Plan)
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                                <div class="bg-emerald-50 border border-emerald-200 p-3.5 rounded-xl text-center">
+                                    <div class="text-xs text-emerald-700 font-bold">ពេលវេលានៅសល់</div>
+                                    <div id="stat-days-left" class="text-xl font-bold text-emerald-900 mt-1">0 ថ្ងៃ</div>
+                                    <div id="stat-exam-date-label" class="text-[11px] text-emerald-600 mt-0.5">-</div>
+                                </div>
+                                <div class="bg-sky-50 border border-sky-200 p-3.5 rounded-xl text-center">
+                                    <div class="text-xs text-sky-700 font-bold">គោលដៅសំណួរថ្ងៃនេះ</div>
+                                    <div id="stat-daily-q" class="text-xl font-bold text-sky-900 mt-1">0 សំណួរ/ថ្ងៃ</div>
+                                    <div id="stat-total-q-pool" class="text-[11px] text-sky-600 mt-0.5">សំណួរសរុប៖ 0</div>
+                                </div>
+                                <div class="bg-amber-50 border border-amber-200 p-3.5 rounded-xl text-center">
+                                    <div class="text-xs text-amber-700 font-bold">សម្រេចបានថ្ងៃនេះ</div>
+                                    <div id="stat-today-done" class="text-xl font-bold text-amber-900 mt-1">0 / 0</div>
+                                    <div id="stat-today-percent" class="text-[11px] text-amber-700 mt-0.5">0% នៃផែនការថ្ងៃនេះ</div>
+                                </div>
+                                <div class="bg-purple-50 border border-purple-200 p-3.5 rounded-xl text-center">
+                                    <div class="text-xs text-purple-700 font-bold">អត្រាធ្វើត្រូវបច្ចុប្បន្ន</div>
+                                    <div id="stat-overall-acc" class="text-xl font-bold text-purple-900 mt-1">0%</div>
+                                    <div id="stat-repeat-advice-short" class="text-[11px] text-purple-700 mt-0.5">គោលដៅ៖ 100%</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="lg:col-span-4 flex">
+                            <div class="battery-card-box w-full">
+                                <div class="text-xs font-bold text-slate-300 mb-2 tracking-wide uppercase flex items-center gap-1.5">
+                                    <i class="fa-solid fa-bolt text-emerald-400"></i> ថាមពលសិក្សាថ្ងៃនេះ (Charging)
+                                </div>
+                                <div class="battery-cap"></div>
+                                <div id="plan-battery-shell" class="battery-shell">
+                                    <div class="battery-charging-wave"></div>
+                                    <div id="plan-battery-liquid" class="battery-liquid" style="height: 15%;"></div>
+                                    <div class="battery-bolt-wrap">
+                                        <svg id="plan-battery-bolt" class="battery-bolt-svg text-emerald-400" viewBox="0 0 24 24" fill="currentColor">
+                                            <path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/>
+                                        </svg>
+                                        <div id="plan-battery-pct" class="battery-pct-badge">0%</div>
+                                    </div>
+                                </div>
+                                <div id="plan-battery-round-badge" class="mt-2.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                                    ជុំទី 1 (ស ➔ បៃតង)
+                                </div>
+                                <div class="w-full mt-3 pt-2.5 border-t border-white/10 space-y-1.5">
+                                    <div class="flex justify-between items-center text-[11px] font-bold text-slate-200">
+                                        <span>វឌ្ឍនភាពថ្ងៃនេះ៖</span>
+                                        <span id="plan-battery-bar-pct" class="text-emerald-300">0%</span>
+                                    </div>
+                                    <div class="battery-bottom-loader-track">
+                                        <div id="plan-battery-bottom-bar" class="battery-bottom-loader-fill bg-emerald-500" style="width: 0%;"></div>
+                                    </div>
+                                    <div class="flex justify-between items-center text-[11px] font-bold pt-0.5">
+                                        <span id="plan-battery-done-count" class="text-emerald-400">✓ បានធ្វើ: 0</span>
+                                        <span id="plan-battery-left-count" class="text-rose-400">⏳ នៅសល់: 0</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="plan-dashboard" class="space-y-6">
+                        <div class="bg-amber-50/80 border-l-4 border-amber-500 p-4 rounded-r-xl shadow-sm">
+                            <h4 class="font-bold text-amber-900 text-sm md:text-base flex items-center gap-2 mb-1">
+                                <i class="fa-solid fa-lightbulb text-amber-600"></i> ដំបូន្មានដើម្បីទទួលបានអត្រាធ្វើត្រូវ ១០០% (Smart Repeat Recommendation)៖
+                            </h4>
+                            <div id="plan-smart-advice" class="text-slate-700 text-sm leading-relaxed">
+                                សូមកំណត់ថ្ងៃប្រឡង ឬចំនួនថ្ងៃរៀនខាងលើ រួចចុចប៊ូតុង «បង្កើត និងរក្សាទុកផែនការ»។
+                            </div>
+                        </div>
+
+                        <div class="border rounded-xl overflow-hidden shadow-sm bg-white">
+                            <div class="bg-slate-100 px-4 py-3 border-b flex flex-wrap justify-between items-center gap-3">
+                                <h3 class="font-bold text-slate-800 text-sm md:text-base flex items-center gap-2">
+                                    <i class="fa-solid fa-calendar-days text-emerald-600"></i> ប្រតិទិនផែនការសិក្សាប្រចាំថ្ងៃ (Study Calendar)
+                                </h3>
+                                <div class="flex flex-wrap items-center gap-3 text-xs font-bold text-slate-600">
+                                    <span class="flex items-center gap-1"><span class="inline-block w-3 h-3 bg-emerald-500 rounded-sm"></span> រួចរាល់</span>
+                                    <span class="flex items-center gap-1"><span class="inline-block w-3 h-3 bg-sky-500 rounded-sm"></span> ថ្ងៃនេះ</span>
+                                    <span class="flex items-center gap-1"><span class="inline-block w-3 h-3 bg-rose-500 rounded-sm"></span> ខកខាន (បែងចែកទៅថ្ងៃបន្ទាប់)</span>
+                                </div>
+                            </div>
+                            <div class="p-4 max-h-[500px] overflow-y-auto custom-scrollbar">
+                                <div id="study-calendar-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3"></div>
+                            </div>
+                        </div>
+
+                        <div class="border rounded-xl overflow-hidden shadow-sm">
+                            <div class="bg-slate-100 px-4 py-3 border-b font-bold text-slate-800 text-sm">
+                                វឌ្ឍនភាពតាមផ្នែក និងចំនួនដងដែលត្រូវ Repeat បន្ថែម
+                            </div>
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left border-collapse text-xs md:text-sm">
+                                    <thead>
+                                        <tr class="bg-slate-50 border-b text-slate-600">
+                                            <th class="p-3 font-bold">ផ្នែកមុខវិជ្ជា (Module)</th>
+                                            <th class="p-3 font-bold text-center">ចំនួនសំណួរ</th>
+                                            <th class="p-3 font-bold text-center">បានធ្វើ (Unique)</th>
+                                            <th class="p-3 font-bold text-center">អត្រាត្រូវ (Accuracy)</th>
+                                            <th class="p-3 font-bold text-center">ចំនួនជុំបានធ្វើ</th>
+                                            <th class="p-3 font-bold">ដំបូន្មាន Repeat</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="plan-module-table-body" class="divide-y divide-slate-200 bg-white"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- ALL MODALS                                                -->
+  <!-- ========================================================= -->
+  <div id="modal-settings" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex justify-center items-center z-[3000] p-4">
+      <div class="bg-white rounded-xl shadow-2xl w-full max-w-md overflow-hidden flex flex-col max-h-[90vh]">
+          <div class="bg-slate-50 px-6 py-4 border-b flex justify-between items-center">
+              <h3 class="font-bold text-lg text-slate-800">ការកំណត់ប្រឡង (Quiz Settings)</h3>
+              <button onclick="closeSettings()" class="text-slate-400 hover:text-slate-700 bg-slate-200 rounded p-1">&times;</button>
+          </div>
+          <div class="p-6 space-y-5 overflow-y-auto custom-scrollbar grow">
+              <div class="border-b pb-5">
+                  <div class="font-bold text-slate-800 mb-1">ជួរលេខសំណួរ (Question Range)</div>
+                  <div class="text-sm text-slate-500 mb-3">មានសរុប <span id="total-q-count" class="font-bold text-emerald-600">0</span> សំណួរក្នុងផ្នែកនេះ។</div>
+                  <div class="flex items-center gap-4">
+                      <div class="flex-1">
+                          <label class="block text-xs font-bold text-slate-600 mb-1">ពី (From):</label>
+                          <input type="number" id="setting-range-start" min="1" class="w-full border border-slate-300 rounded-md px-3 py-2" value="1">
+                      </div>
+                      <div class="flex-1">
+                          <label class="block text-xs font-bold text-slate-600 mb-1">ដល់ (To):</label>
+                          <input type="number" id="setting-range-end" min="1" class="w-full border border-slate-300 rounded-md px-3 py-2">
+                      </div>
+                  </div>
+                  <div id="range-error" class="text-red-500 text-xs mt-2 hidden bg-red-50 p-2 rounded">ជួរលេខមិនត្រឹមត្រូវទេ!</div>
+              </div>
+
+              <div class="border-b pb-5 bg-sky-50/60 p-3.5 rounded-lg border border-sky-100">
+                  <label class="flex items-center justify-between cursor-pointer mb-2">
+                      <div>
+                          <div class="font-bold text-slate-800 text-sm">Auto សំណួរលេខរៀងបន្តបន្ទាប់</div>
+                          <div class="text-xs text-slate-500">បែងចែកសំណួរធ្វើម្តងមួយកញ្ចប់បន្តគ្នា</div>
+                      </div>
+                      <div class="relative ml-4 shrink-0">
+                          <input type="checkbox" id="setting-auto-batch" onchange="onAutoBatchToggleChange()" class="sr-only">
+                          <div class="block bg-slate-300 w-11 h-6 rounded-full transition-colors" id="bg-toggle-batch"></div>
+                          <div class="dot absolute left-1 top-1 bg-white w-4 h-4 rounded-full transition-transform shadow" id="dot-toggle-batch"></div>
+                      </div>
+                  </label>
+                  <div class="flex items-center gap-3 mt-2">
+                      <label class="text-xs font-bold text-slate-700 shrink-0">ចំនួនសំណួរក្នុងមួយដង៖</label>
+                      <input type="number" id="setting-batch-size" min="1" value="20" oninput="onBatchSizeInput()" class="w-28 border border-slate-300 rounded-md px-3 py-1.5 text-sm font-bold text-sky-800 bg-white" placeholder="ឧ. 20">
+                  </div>
+              </div>
+
+              <div class="border-b pb-5 space-y-3">
+                  <div class="font-bold text-slate-800 text-sm"><i class="fa-regular fa-clock text-rose-500 mr-1"></i> កំណត់ម៉ោងប្រឡង (Timer)</div>
+                  <select id="setting-timer-type" onchange="toggleTimerTypeUI()" class="w-full border border-slate-300 rounded-md px-3 py-2 text-sm bg-white font-bold text-slate-700">
+                      <option value="none">មិនកំណត់ម៉ោង (No Timer)</option>
+                      <option value="quiz">ម៉ោងសរុបក្នុង ១ ការប្រឡង (Per Quiz - នាទី)</option>
+                      <option value="question">ម៉ោងក្នុង ១ សំណួរ (Per Question - វិនាទី)</option>
+                  </select>
+
+                  <div id="timer-quiz-wrapper" class="hidden space-y-2 bg-rose-50/50 p-3 rounded-lg border border-rose-100">
+                      <label class="block text-xs font-bold text-slate-600">ជ្រើសរើសនាទីសរុប៖</label>
+                      <select id="setting-timer-mode" onchange="toggleCustomTimerInput()" class="w-full border border-slate-300 rounded-md px-3 py-2 text-sm bg-white font-bold text-slate-700">
+                          <option value="5">5 នាទី</option>
+                          <option value="10">10 នាទី</option>
+                          <option value="15" selected>15 នាទី</option>
+                          <option value="20">20 នាទី</option>
+                          <option value="30">30 នាទី</option>
+                          <option value="45">45 នាទី</option>
+                          <option value="60">60 នាទី (1 ម៉ោង)</option>
+                          <option value="custom">បំពេញដោយខ្លួនឯង (Custom Minutes)...</option>
+                      </select>
+                      <div id="custom-timer-wrapper" class="hidden flex items-center gap-2">
+                          <label class="text-xs font-bold text-slate-600 shrink-0">ចំនួននាទី៖</label>
+                          <input type="number" id="setting-timer-custom" min="1" max="300" value="25" class="w-full border border-slate-300 rounded-md px-3 py-1.5 text-sm font-bold text-rose-600 bg-white" placeholder="ឧ. 25">
+                      </div>
+                  </div>
+
+
+
+
+
+
+
+                  <div id="timer-question-wrapper" class="hidden space-y-2 bg-amber-50/70 p-3 rounded-lg border border-amber-200">
+                      <label class="block text-xs font-bold text-slate-600">ជ្រើសរើសវិនាទីក្នុង ១ សំណួរ (អស់ម៉ោងលោតទៅសំណួរបន្ទាប់ស្វ័យប្រវត្តិ)៖</label>
+                      <select id="setting-q-timer-mode" onchange="toggleCustomQTimerInput()" class="w-full border border-slate-300 rounded-md px-3 py-2 text-sm bg-white font-bold text-slate-700">
+                          <option value="15">15 វិនាទី / សំណួរ</option>
+                          <option value="30" selected>30 វិនាទី / សំណួរ</option>
+                          <option value="45">45 វិនាទី / សំណួរ</option>
+                          <option value="60">60 វិនាទី (1 នាទី) / សំណួរ</option>
+                          <option value="90">90 វិនាទី / សំណួរ</option>
+                          <option value="120">120 វិនាទី (2 នាទី) / សំណួរ</option>
+                          <option value="custom">បំពេញដោយខ្លួនឯង (Custom Seconds)...</option>
+                      </select>
+                      <div id="custom-q-timer-wrapper" class="hidden flex items-center gap-2">
+                          <label class="text-xs font-bold text-slate-600 shrink-0">ចំនួនវិនាទី៖</label>
+                          <input type="number" id="setting-q-timer-custom" min="5" max="600" value="40" class="w-full border border-slate-300 rounded-md px-3 py-1.5 text-sm font-bold text-amber-700 bg-white" placeholder="ឧ. 40">
+                      </div>
+                  </div>
+              </div>
+
+              <label class="flex items-center justify-between cursor-pointer pb-4 border-b">
+                  <div>
+                      <div class="font-bold text-slate-800">Auto Next (Game Mode)</div>
+                      <div class="text-sm text-slate-500">ប្តូរសំណួរបន្ទាប់ស្វ័យប្រវត្តិ</div>
+                  </div>
+                  <div class="relative ml-4 shrink-0">
+                      <input type="checkbox" id="setting-auto-next" class="sr-only">
+                      <div class="block bg-slate-200 w-11 h-6 rounded-full transition-colors" id="bg-toggle-auto"></div>
+                      <div class="dot absolute left-1 top-1 bg-white w-4 h-4 rounded-full transition-transform shadow" id="dot-toggle-auto"></div>
+                  </div>
+              </label>
+              <label class="flex items-center justify-between cursor-pointer pb-4 border-b">
+                  <div><div class="font-bold text-slate-800">ច្របល់សំណួរ (Shuffle Questions)</div></div>
+                  <div class="relative ml-4 shrink-0">
+                      <input type="checkbox" id="setting-shuffle-q" class="sr-only">
+                      <div class="block bg-slate-200 w-11 h-6 rounded-full transition-colors" id="bg-toggle-q"></div>
+                      <div class="dot absolute left-1 top-1 bg-white w-4 h-4 rounded-full transition-transform shadow" id="dot-toggle-q"></div>
+                  </div>
+              </label>
+              <label class="flex items-center justify-between cursor-pointer">
+                  <div><div class="font-bold text-slate-800">ច្របល់ចម្លើយ (Shuffle Answers)</div></div>
+                  <div class="relative ml-4 shrink-0">
+                      <input type="checkbox" id="setting-shuffle-a" class="sr-only">
+                      <div class="block bg-slate-200 w-11 h-6 rounded-full transition-colors" id="bg-toggle-a"></div>
+                      <div class="dot absolute left-1 top-1 bg-white w-4 h-4 rounded-full transition-transform shadow" id="dot-toggle-a"></div>
+                  </div>
+              </label>
+          </div>
+          <div class="px-6 py-4 bg-slate-50 border-t flex justify-end gap-3">
+              <button onclick="closeSettings()" class="bg-white border border-slate-300 text-slate-700 font-bold py-2 px-4 rounded-lg">បិទ</button>
+              <button onclick="closeSettingsAndRestartIfChanged()" class="bg-emerald-600 text-white font-bold py-2 px-6 rounded-lg">រក្សាទុក & ចាប់ផ្តើមថ្មី</button>
+          </div>
+      </div>
+  </div>
+
+  <div id="modal-resume" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex justify-center items-center z-[3000] p-4">
+      <div class="bg-white rounded-xl shadow-2xl w-full max-w-sm p-6 text-center">
+          <h3 class="font-bold text-xl text-slate-800 mb-2">បន្តការប្រឡង?</h3>
+          <p class="text-slate-600 mb-6">អ្នកមានទិន្នន័យប្រឡងចាស់សម្រាប់ផ្នែកនេះ តើអ្នកចង់បន្តធ្វើវា ឬចាប់ផ្តើមថ្មី?</p>
+          <div class="flex flex-col gap-3">
+              <button onclick="resumeSession()" class="bg-emerald-600 text-white font-bold py-3 px-4 rounded-lg w-full">បន្តការប្រឡង (Resume)</button>
+              <button onclick="forceRestart(); closeResumeModal();" class="bg-white text-slate-700 font-bold py-3 px-4 rounded-lg w-full border border-slate-300">ចាប់ផ្តើមថ្មី (Start Fresh)</button>
+          </div>
+      </div>
+  </div>
+
+  <div id="modal-confirm" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex justify-center items-center z-[3000] p-4">
+      <div class="bg-white rounded-xl shadow-2xl w-full max-w-sm p-6 text-center">
+          <h3 class="font-bold text-xl text-slate-800 mb-2">បញ្ជាក់</h3>
+          <p class="text-slate-600 mb-6">តើអ្នកពិតជាចង់លុបទិន្នន័យចាស់ ហើយចាប់ផ្តើមប្រឡងថ្មីមែនទេ?</p>
+          <div class="flex gap-3">
+              <button onclick="closeConfirmModal()" class="flex-1 bg-white text-slate-700 font-bold py-3 px-4 rounded-lg border border-slate-300">បោះបង់</button>
+              <button onclick="forceRestart(); closeConfirmModal()" class="flex-1 bg-red-600 text-white font-bold py-3 px-4 rounded-lg">យល់ព្រម</button>
+          </div>
+      </div>
+  </div>
+
+  <!-- FULL PAGE MODAL: លទ្ធផលសំណួរខុស -->
+  <div id="modal-wrong-results" class="hidden fixed inset-0 bg-slate-100 z-[3500] flex flex-col overflow-hidden">
+      <div class="bg-white border-b border-slate-200 px-4 md:px-8 py-4 flex justify-between items-center shadow-sm shrink-0">
+          <div>
+              <h2 class="text-lg md:text-2xl font-bold text-slate-800 flex items-center gap-2">
+                  <i class="fa-solid fa-file-circle-xmark text-rose-600"></i> លទ្ធផលផ្ទៀងផ្ទាត់សំណួរដែលឆ្លើយខុស
+              </h2>
+              <p id="wrong-page-subtitle" class="text-xs md:text-sm text-slate-500 mt-0.5"></p>
+          </div>
+          <button onclick="closeWrongAnswersPage()" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold px-4 py-2 rounded-lg text-sm flex items-center gap-2">
+              <i class="fa-solid fa-arrow-left"></i> ត្រឡប់ក្រោយ
+          </button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto custom-scrollbar p-4 md:p-8">
+          <div class="max-w-4xl mx-auto">
+              <div id="wrong-summary-banner" class="grid grid-cols-3 gap-3 md:gap-4 mb-6">
+                  <div class="bg-white p-4 rounded-xl border border-slate-200 text-center shadow-sm">
+                      <div class="text-xs text-slate-500 font-bold">សំណួរក្នុងជុំនេះ</div>
+                      <div id="res-total-q" class="text-xl md:text-2xl font-bold text-slate-800 mt-1">0</div>
+                  </div>
+                  <div class="bg-emerald-50 p-4 rounded-xl border border-emerald-200 text-center shadow-sm">
+                      <div class="text-xs text-emerald-700 font-bold">ឆ្លើយត្រូវ (Correct)</div>
+                      <div id="res-correct-q" class="text-xl md:text-2xl font-bold text-emerald-700 mt-1">0</div>
+                  </div>
+                  <div class="bg-rose-50 p-4 rounded-xl border border-rose-200 text-center shadow-sm">
+                      <div class="text-xs text-rose-700 font-bold">ឆ្លើយខុស (Incorrect)</div>
+                      <div id="res-wrong-q" class="text-xl md:text-2xl font-bold text-rose-700 mt-1">0</div>
+                  </div>
+              </div>
+
+              <div id="wrong-questions-list" class="space-y-6"></div>
+
+              <div id="retry-wrong-btn-wrapper" class="mt-8 pt-6 border-t border-slate-300 text-center pb-12">
+                  <button onclick="retryWrongQuestionsOnly()" class="bg-rose-600 hover:bg-rose-700 text-white font-bold py-3.5 px-10 rounded-xl shadow-lg text-base md:text-lg inline-flex items-center gap-2 transition-transform active:scale-95">
+                      <i class="fa-solid fa-rotate-right"></i> [ធ្វើសំនួរខុសឡើងវិញ]
+                  </button>
+              </div>
+          </div>
+      </div>
+  </div>
+
+  <!-- POPUP MODAL: ប្រតិទិន + រូបថ្ម 3D -->
+  <div id="modal-calendar-popup" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[4000] flex items-center justify-center p-4">
+      <div class="bg-white rounded-2xl shadow-2xl w-full max-w-4xl overflow-hidden flex flex-col max-h-[92vh]">
+          <div class="bg-emerald-600 text-white px-6 py-4 flex justify-between items-center shrink-0">
+              <h3 class="font-bold text-lg flex items-center gap-2">
+                  <i class="fa-solid fa-calendar-check"></i> ក្រើនរំឭកប្រតិទិនផែនការសិក្សាប្រចាំថ្ងៃ
+              </h3>
+              <button onclick="closeCalendarPopup()" class="text-white/80 hover:text-white bg-emerald-700/50 rounded-lg px-2.5 py-1">&times;</button>
+          </div>
+          <div class="p-6 overflow-y-auto custom-scrollbar grow">
+              <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                  <div class="lg:col-span-8 space-y-4">
+                      <div id="popup-plan-summary" class="bg-sky-50 border border-sky-200 p-4 rounded-xl text-sky-900 text-sm leading-relaxed"></div>
+                      <div class="flex flex-wrap justify-between items-center gap-2">
+                          <span class="text-xs font-bold text-slate-700">កាលវិភាគប្រតិទិនរបស់អ្នក៖</span>
+                          <div class="flex items-center gap-2 text-[11px] font-bold text-slate-600">
+                              <span class="inline-block w-2.5 h-2.5 bg-emerald-500 rounded-sm"></span> រួចរាល់
+                              <span class="inline-block w-2.5 h-2.5 bg-sky-500 rounded-sm ml-1"></span> ថ្ងៃនេះ
+                              <span class="inline-block w-2.5 h-2.5 bg-rose-500 rounded-sm ml-1"></span> ខកខាន (ពណ៌ក្រហម)
+                          </div>
+                      </div>
+                      <div id="popup-calendar-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[300px] overflow-y-auto custom-scrollbar pr-1"></div>
+                  </div>
+
+                  <div class="lg:col-span-4 flex flex-col">
+                      <div class="battery-card-box w-full">
+                          <div class="text-xs font-bold text-slate-300 mb-2 tracking-wide uppercase flex items-center gap-1.5">
+                              <i class="fa-solid fa-bolt text-emerald-400"></i> ថាមពលសិក្សាថ្ងៃនេះ
+                          </div>
+                          <div class="battery-cap"></div>
+                          <div id="popup-battery-shell" class="battery-shell">
+                              <div class="battery-charging-wave"></div>
+                              <div id="popup-battery-liquid" class="battery-liquid" style="height: 15%;"></div>
+                              <div class="battery-bolt-wrap">
+                                  <svg id="popup-battery-bolt" class="battery-bolt-svg text-emerald-400" viewBox="0 0 24 24" fill="currentColor">
+                                      <path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/>
+                                  </svg>
+                                  <div id="popup-battery-pct" class="battery-pct-badge">0%</div>
+                              </div>
+                          </div>
+                          <div id="popup-battery-round-badge" class="mt-2.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                              ជុំទី 1 (ស ➔ បៃតង)
+                          </div>
+                          <div class="w-full mt-3 pt-2.5 border-t border-white/10 space-y-1.5">
+                              <div class="flex justify-between items-center text-[11px] font-bold text-slate-200">
+                                  <span>វឌ្ឍនភាពថ្ងៃនេះ៖</span>
+                                  <span id="popup-battery-bar-pct" class="text-emerald-300">0%</span>
+                              </div>
+                              <div class="battery-bottom-loader-track">
+                                  <div id="popup-battery-bottom-bar" class="battery-bottom-loader-fill bg-emerald-500" style="width: 0%;"></div>
+                              </div>
+                              <div class="flex justify-between items-center text-[11px] font-bold pt-0.5">
+                                  <span id="popup-battery-done-count" class="text-emerald-400">✓ បានធ្វើ: 0</span>
+                                  <span id="popup-battery-left-count" class="text-rose-400">⏳ នៅសល់: 0</span>
+                              </div>
+                          </div>
+                      </div>
+                  </div>
+              </div>
+          </div>
+          <div class="px-6 py-4 bg-slate-50 border-t flex flex-wrap justify-between items-center gap-3 shrink-0">
+              <label class="flex items-center gap-2.5 cursor-pointer text-xs font-bold text-slate-700">
+                  <input type="checkbox" id="popup-toggle-setting" onchange="togglePopupSetting(this)" class="rounded text-emerald-600 focus:ring-emerald-500 w-4 h-4" checked>
+                  បើកបង្ហាញ Pop-up ក្រើនរំឭកនេះពេល Login (ON/OFF)
+              </label>
+              <button onclick="closeCalendarPopup()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-8 rounded-xl shadow text-sm">
+                  [បន្តផែនការណ៍]
+              </button>
+          </div>
+      </div>
+  </div>
+
+  <!-- MODAL: MY NOTE EDITOR -->
+  <div id="modal-my-note-editor" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[4200] flex items-center justify-center p-4">
+      <div class="bg-white rounded-2xl shadow-2xl w-full max-w-xl overflow-hidden flex flex-col max-h-[90vh]">
+          <div class="bg-emerald-700 text-white px-5 py-3.5 flex justify-between items-center">
+              <h3 class="font-bold text-base flex items-center gap-2">
+                  <i class="fa-solid fa-pen-to-square"></i> My Note & Highlight (<span id="editor-tpl-name">គម្រូទី ១</span>)
+              </h3>
+              <button onclick="closeMyNoteEditor()" class="text-white/80 hover:text-white bg-emerald-800/50 rounded-lg px-2.5 py-1">&times;</button>
+          </div>
+          <div class="p-5 overflow-y-auto custom-scrollbar space-y-4">
+              <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5">
+                  <div class="flex justify-between items-center mb-1.5">
+                      <span class="text-xs font-bold text-slate-500">អូសជ្រើសរើសពាក្យក្នុងសំណួរ រួចចុចប៊ូតុង «Highlight ពាក្យនេះ»៖</span>
+                      <button onclick="highlightSelectedTextInEditor()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-1 rounded-md shadow-sm">
+                          <i class="fa-solid fa-highlighter mr-1"></i> Highlight ពាក្យនេះ
+                      </button>
+                  </div>
+                  <div id="editor-question-preview" class="selectable-q-text text-sm text-slate-800 leading-relaxed bg-white p-3 rounded-lg border border-slate-200"></div>
+              </div>
+
+              <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1.5">ពាក្យដែលអ្នកបាន Highlight លើសំណួរនេះ៖</label>
+                  <div id="editor-highlights-tags" class="flex flex-wrap gap-2 min-h-[28px] p-2 bg-slate-50 rounded-lg border border-slate-200"></div>
+              </div>
+
+              <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1.5">សរសេរចំណាំផ្ទាល់ខ្លួន (Personal Note)៖</label>
+                  <textarea id="editor-note-textarea" rows="4" class="w-full border border-slate-300 rounded-xl p-3 text-sm text-slate-800 focus:ring-2 focus:ring-emerald-500 outline-none" placeholder="សរសេរការពន្យល់ គន្លឹះចងចាំ ឬរូបមន្តរបស់អ្នកនៅទីនេះ..."></textarea>
+              </div>
+          </div>
+          <div class="px-5 py-3.5 bg-slate-50 border-t flex justify-between items-center gap-3">
+              <button onclick="deleteCurrentQuestionNote()" class="text-rose-600 hover:text-rose-800 text-xs font-bold px-3 py-2 rounded-lg hover:bg-rose-50">
+                  <i class="fa-solid fa-trash mr-1"></i> លុប Note នេះ
+              </button>
+              <div class="flex gap-2">
+                  <button onclick="closeMyNoteEditor()" class="bg-white border border-slate-300 text-slate-700 font-bold py-2 px-4 rounded-lg text-sm">បិទ</button>
+                  <button onclick="saveMyNoteEditor()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-6 rounded-lg text-sm shadow">រក្សាទុក Note</button>
+              </div>
+          </div>
+      </div>
+  </div>
+
+  <!-- MODAL: PUBLIC SHARE NOTE & BELL CENTER -->
+  <div id="modal-public-notes" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[4100] flex items-center justify-center p-3 md:p-5">
+      <div class="bg-white rounded-2xl shadow-2xl w-full max-w-4xl overflow-hidden flex flex-col max-h-[92vh]">
+          <div class="bg-indigo-700 text-white px-5 py-4 flex justify-between items-center shrink-0">
+              <h3 class="font-bold text-base md:text-lg flex items-center gap-2">
+                  <i class="fa-solid fa-earth-asia"></i> មជ្ឈមណ្ឌលចែករំលែក Note (Public Share Note)
+              </h3>
+              <button onclick="closePublicNotesModal()" class="text-white/80 hover:text-white bg-indigo-800/50 rounded-lg px-2.5 py-1">&times;</button>
+          </div>
+
+          <div class="flex border-b bg-slate-50 text-xs md:text-sm font-bold shrink-0">
+              <button id="pub-tab-browse" onclick="switchPublicNotesTab('browse')" class="flex-1 py-3 px-2 border-b-2 border-indigo-600 text-indigo-700 bg-white">
+                  <i class="fa-solid fa-globe mr-1"></i> Public Notes ទាំងអស់
+              </button>
+              <button id="pub-tab-share" onclick="switchPublicNotesTab('share')" class="flex-1 py-3 px-2 border-b-2 border-transparent text-slate-500 hover:bg-slate-100">
+                  <i class="fa-solid fa-share-from-square mr-1"></i> Share & គ្រប់គ្រងសិទ្ធិ
+              </button>
+              <button id="pub-tab-requests" onclick="switchPublicNotesTab('requests')" class="flex-1 py-3 px-2 border-b-2 border-transparent text-slate-500 hover:bg-slate-100 relative">
+                  <i class="fa-solid fa-bell text-amber-500 mr-1"></i> សំណើសុំ Note
+                  <span id="pub-tab-bell-badge" class="hidden ml-1 bg-rose-600 text-white text-[10px] px-1.5 py-0.5 rounded-full">0</span>
+              </button>
+          </div>
+
+          <div class="p-5 overflow-y-auto custom-scrollbar grow bg-slate-50/50">
+              <div id="pub-panel-browse" class="space-y-4">
+                  <div class="flex justify-between items-center">
+                      <p class="text-xs text-slate-600">ស្វែងរក និងទាញយកគម្រូ Note ដែលអ្នកសិក្សាដទៃបានចែករំលែក (Full Share ឬ Approval Share)</p>
+                      <button onclick="loadPublicNotesList()" class="text-xs font-bold text-indigo-600 hover:underline"><i class="fa-solid fa-rotate mr-1"></i> ផ្ទុកឡើងវិញ</button>
+                  </div>
+                  <div id="public-notes-list-container" class="space-y-3"></div>
+              </div>
+
+              <div id="pub-panel-share" class="hidden space-y-6">
+                  <div class="bg-white p-4 rounded-xl border border-indigo-100 shadow-sm space-y-3">
+                      <h4 class="font-bold text-sm text-indigo-900"><i class="fa-solid fa-cloud-arrow-up mr-1"></i> ចែករំលែកគម្រូ Note របស់អ្នកទៅកាន់ Public</h4>
+                      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                          <div>
+                              <label class="block text-xs font-bold text-slate-600 mb-1">ជ្រើសរើសគម្រូ Note របស់អ្នក៖</label>
+                              <select id="share-template-select" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold text-slate-700 bg-white"></select>
+                          </div>
+                          <div>
+                              <label class="block text-xs font-bold text-slate-600 mb-1">ប្រភេទនៃការចែករំលែក៖</label>
+                              <select id="share-type-select" class="w-full border border-slate-300 rounded-lg px-3 py-2 text-sm font-bold text-slate-700 bg-white">
+                                  <option value="full">Full Share (អ្នកណាក៏អាចទាញយកប្រើភ្លាមៗបាន)</option>
+                                  <option value="approval">Approval Share (ត្រូវសុំការយល់ព្រមពីអ្នកជាមុន)</option>
+                              </select>
+                          </div>
+                      </div>
+                      <div class="flex justify-end">
+                          <button onclick="publishMyNoteToPublic()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2 px-6 rounded-lg text-sm shadow">
+                              <i class="fa-solid fa-paper-plane mr-1"></i> ចែករំលែកទៅ Public (Share Now)
+                          </button>
+                      </div>
+                  </div>
+
+                  <div class="space-y-3">
+                      <h4 class="font-bold text-sm text-slate-800"><i class="fa-solid fa-users-gear text-emerald-600 mr-1"></i> បញ្ជី Note ដែលអ្នកបាន Share & គ្រប់គ្រងសិទ្ធិអ្នកប្រើប្រាស់ (ON/OFF)៖</h4>
+                      <div id="my-shared-notes-container" class="space-y-4"></div>
+                  </div>
+              </div>
+
+              <div id="pub-panel-requests" class="hidden space-y-3">
+                  <p class="text-xs text-slate-600">បញ្ជីអ្នកប្រើប្រាស់ដែលបានផ្ញើសារស្នើសុំសិទ្ធិប្រើប្រាស់ Note របស់អ្នក៖</p>
+                  <div id="incoming-requests-container" class="space-y-3"></div>
+              </div>
+          </div>
+      </div>
+  </div>
+
+  <!-- MODAL: REQUEST NOTE ACCESS -->
+  <div id="modal-request-note" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[4300] flex items-center justify-center p-4">
+      <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
+          <div class="bg-amber-500 text-white px-5 py-3.5 flex justify-between items-center">
+              <h3 class="font-bold text-base flex items-center gap-2">
+                  <i class="fa-solid fa-envelope-open-text"></i> ស្នើសុំសិទ្ធិប្រើប្រាស់ Note
+              </h3>
+              <button onclick="closeRequestNoteModal()" class="text-white/80 hover:text-white bg-amber-600/50 rounded-lg px-2 py-0.5">&times;</button>
+          </div>
+          <div class="p-5 space-y-3">
+              <div id="req-target-note-info" class="bg-amber-50 border border-amber-200 p-3 rounded-lg text-xs text-amber-900 font-bold"></div>
+              <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1.5">សរសេរសារ (Message) ទៅកាន់ម្ចាស់ Note៖</label>
+                  <textarea id="req-message-input" rows="3" class="w-full border border-slate-300 rounded-xl p-3 text-sm text-slate-800 outline-none focus:ring-2 focus:ring-amber-500" placeholder="ឧ. សួស្តីបង! ខ្ញុំសូមអនុញ្ញាតប្រើប្រាស់ Note នេះដើម្បីត្រៀមប្រឡងផង..."></textarea>
+              </div>
+          </div>
+          <div class="px-5 py-3.5 bg-slate-50 border-t flex justify-end gap-2">
+              <button onclick="closeRequestNoteModal()" class="bg-white border border-slate-300 text-slate-700 font-bold py-2 px-4 rounded-lg text-sm">បោះបង់</button>
+              <button onclick="submitNoteAccessRequest()" class="bg-amber-500 hover:bg-amber-600 text-white font-bold py-2 px-6 rounded-lg text-sm shadow">
+                  <i class="fa-solid fa-paper-plane mr-1"></i> ស្នើសុំ (Send Request)
+              </button>
+          </div>
+      </div>
+  </div>
+
+  <!-- INSTALL BANNER -->
+  <div id="pwaBanner" class="pwa-install-banner">
+    <div class="flex items-center gap-3 flex-1">
+      <img src="https://raw.githubusercontent.com/chamroeunchet-blip/icon/refs/heads/main/android-chrome-192x192.png" alt="App Icon" class="w-12 h-12 rounded-lg object-cover">
+      <div>
+        <h4 class="m-0 text-slate-900 text-sm font-bold">Install App (ដំឡើងកម្មវិធី)</h4>
+        <p class="m-0 text-slate-500 text-xs">For better experience & full screen</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-2.5">
+      <button id="pwaInstallBtn" class="bg-emerald-600 text-white px-4 py-2 rounded-full text-xs font-bold">Install</button>
+      <button id="pwaCloseBtn" class="text-slate-400 text-lg p-1"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+  </div>
+
+
+
+
+
+
+
+
+    <script>
 // =========================================================
 // ប្រព័ន្ធការពារការលួចចម្លងកូដ (ANTI-INSPECT & ANTI-COPY)
 // =========================================================
@@ -121,6 +1487,7 @@ let isQuizScriptLoaded = false;
 
 window.addEventListener('load', () => {
   const splashScreen = document.getElementById('splash-screen');
+  if (!splashScreen) return;
   setTimeout(() => {
     splashScreen.classList.add('splash-hidden');
     setTimeout(() => splashScreen.remove(), 500);
@@ -138,6 +1505,7 @@ function getDeviceId() {
 
 function showMsg(text, isError=true) {
   const el = document.getElementById("msg");
+  if (!el) return;
   el.style.color = isError ? "#dc2626" : "#059669";
   el.textContent = text;
 }
@@ -186,6 +1554,7 @@ function handleQuestionAreaClick(event) {
 async function forceLocalLogout(reasonMsg) {
   stopQuizTimer();
   stopNotificationBellListener();
+  minimizeLiveHud();
   setExamFocusMode(false);
   await pushDataToFirebaseBridge();
   sendLogoutRequestToBackend();
@@ -197,15 +1566,8 @@ async function forceLocalLogout(reasonMsg) {
   stopFirstDevicePolling();
   stopSecondDeviceRetry();
     
-  document.getElementById("modal-settings").classList.add("hidden");
-  document.getElementById("modal-resume").classList.add("hidden");
-  document.getElementById("modal-confirm").classList.add("hidden");
-  document.getElementById("modal-wrong-results").classList.add("hidden");
-  document.getElementById("modal-calendar-popup").classList.add("hidden");
-  document.getElementById("modal-my-note-editor").classList.add("hidden");
-  document.getElementById("modal-public-notes").classList.add("hidden");
-  document.getElementById("modal-request-note").classList.add("hidden");
-  document.getElementById("live-progress-hud").classList.add("hidden");
+  ["modal-settings","modal-resume","modal-confirm","modal-wrong-results","modal-calendar-popup","modal-my-note-editor","modal-public-notes","modal-request-note","live-progress-hud"]
+    .forEach(id => document.getElementById(id)?.classList.add("hidden"));
 
   document.getElementById("viewer").style.display = "none";
   document.getElementById("login-container").style.display = "flex";
@@ -520,6 +1882,7 @@ let studyPlan = {
 let quizState = appState.moduleData['Basic'];
 let autoNextTimeout = null;
 let aiExplanationCache = {};
+let hudAutoMinimizeTimer = null;
 
 function escapeHtml(str) {
     return String(str || "")
@@ -541,7 +1904,13 @@ async function preloadAIExplanationsFromFirebase() {
     try {
         const snap = await firebaseDb.ref('ai_explanations').get();
         if (snap.exists()) {
-            aiExplanationCache = snap.val() || {};
+            const raw = snap.val() || {};
+            aiExplanationCache = {};
+            Object.keys(raw).forEach(k => {
+                if (raw[k] && raw[k].explanation && raw[k].explanation !== "មិនអាចបង្កើតការពន្យល់បានទេ។") {
+                    aiExplanationCache[k] = raw[k];
+                }
+            });
             if (appState.activeTab === 'lesson') renderLessonMode();
             else if (appState.activeTab === 'checklist') renderChecklist();
             else if (appState.activeTab === 'quiz') renderQuiz();
@@ -551,7 +1920,6 @@ async function preloadAIExplanationsFromFirebase() {
     }
 }
 
-// អនុគមន៍តែមួយគត់សម្រាប់ Highlight ទាំង AI Keywords (លឿង) និង User Highlight (បៃតង)
 function renderQuestionWithKeywordsAndMyNotes(rawText, customKeywords, qUniqueId) {
     let html = escapeHtml(rawText || "");
     if (!html) return '(សំណួរមានរូបភាពខាងក្រោម)';
@@ -559,7 +1927,6 @@ function renderQuestionWithKeywordsAndMyNotes(rawText, customKeywords, qUniqueId
     const safeKey = sanitizeFirebaseKey(qUniqueId);
     const aiData = aiExplanationCache[safeKey] || aiExplanationCache[qUniqueId];
 
-    // ១. Highlight ពាក្យគន្លឹះពី AI (ពណ៌លឿង)
     if (appSettings.showKeywords) {
         let kwList = [];
         if (aiData && Array.isArray(aiData.keywords)) kwList = kwList.concat(aiData.keywords);
@@ -575,7 +1942,6 @@ function renderQuestionWithKeywordsAndMyNotes(rawText, customKeywords, qUniqueId
         });
     }
 
-    // ២. Highlight ផ្ទាល់ខ្លួនរបស់ User ពី My Note (ពណ៌បៃតង)
     const tpl = (typeof getActiveNoteTemplate === 'function') ? getActiveNoteTemplate() : null;
     const item = tpl && tpl.items ? tpl.items[qUniqueId] : null;
     if (item && Array.isArray(item.highlights) && item.highlights.length > 0) {
@@ -591,7 +1957,7 @@ function renderQuestionWithKeywordsAndMyNotes(rawText, customKeywords, qUniqueId
     return html;
 }
 
-async function askAIForQuestion(qUniqueId, encodedQ, encodedCorrect, encodedIncorrect, boxElementId, qHeadingId, indexPrefix = '') {
+async function askAIForQuestion(qUniqueId, encodedQ, encodedCorrect, encodedIncorrect, boxElementId, qHeadingId, indexPrefix = '', forceRefresh = false) {
     const box = document.getElementById(boxElementId);
     if (!box) return;
 
@@ -606,16 +1972,21 @@ async function askAIForQuestion(qUniqueId, encodedQ, encodedCorrect, encodedInco
     </div>`;
 
     const safeKey = sanitizeFirebaseKey(qUniqueId);
+    const isValidCache = (obj) => obj && obj.explanation && obj.explanation !== "មិនអាចបង្កើតការពន្យល់បានទេ។";
 
     try {
-        if (!aiExplanationCache[safeKey] && firebaseDb) {
+        if (forceRefresh) {
+            delete aiExplanationCache[safeKey];
+        }
+
+        if (!isValidCache(aiExplanationCache[safeKey]) && !forceRefresh && firebaseDb) {
             const snap = await firebaseDb.ref(`ai_explanations/${safeKey}`).get();
-            if (snap.exists()) {
+            if (snap.exists() && isValidCache(snap.val())) {
                 aiExplanationCache[safeKey] = snap.val();
             }
         }
 
-        if (!aiExplanationCache[safeKey]) {
+        if (!isValidCache(aiExplanationCache[safeKey])) {
             const res = await fetch(BACKEND + "/ai-explain", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
@@ -626,11 +1997,13 @@ async function askAIForQuestion(qUniqueId, encodedQ, encodedCorrect, encodedInco
                 })
             });
             const result = await res.json();
-            if (!result.success) throw new Error(result.message || "AI Error");
+            if (!result.success || !result.explanation || result.explanation === "មិនអាចបង្កើតការពន្យល់បានទេ។") {
+                throw new Error(result.message || "Backend មិនបានបញ្ជូនចម្លើយពី AI មកទេ");
+            }
 
             const savedPayload = {
                 keywords: Array.isArray(result.keywords) ? result.keywords : [],
-                explanation: result.explanation || "",
+                explanation: result.explanation,
                 createdAt: Date.now()
             };
             aiExplanationCache[safeKey] = savedPayload;
@@ -655,11 +2028,17 @@ async function askAIForQuestion(qUniqueId, encodedQ, encodedCorrect, encodedInco
             `<span class="inline-block bg-yellow-100 text-amber-900 border border-yellow-300 text-xs font-bold px-2.5 py-0.5 rounded-full">🔑 ${escapeHtml(k)}</span>`
         ).join(' ');
 
+        const encPrefix = encodeURIComponent(indexPrefix || "");
         box.innerHTML = `
             <div class="space-y-2.5">
-                <div class="flex flex-wrap items-center gap-1.5">
-                    <span class="text-xs font-bold text-indigo-800 mr-1"><i class="fa-solid fa-wand-magic-sparkles"></i> ពាក្យគន្លឹះ AI៖</span>
-                    ${kwBadges || '<span class="text-xs text-slate-400">គ្មាន</span>'}
+                <div class="flex flex-wrap items-center justify-between gap-1.5">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="text-xs font-bold text-indigo-800 mr-1"><i class="fa-solid fa-wand-magic-sparkles"></i> ពាក្យគន្លឹះ AI៖</span>
+                        ${kwBadges || '<span class="text-xs text-slate-400">គ្មាន</span>'}
+                    </div>
+                    <button onclick="askAIForQuestion('${qUniqueId}', '${encodedQ}', '${encodedCorrect}', '${encodedIncorrect}', '${boxElementId}', '${qHeadingId}', decodeURIComponent('${encPrefix}'), true)" class="text-[11px] text-indigo-600 hover:underline font-bold">
+                        🔄 សួរម្តងទៀត
+                    </button>
                 </div>
                 <div class="text-sm text-slate-800 leading-relaxed whitespace-pre-wrap border-t border-indigo-200/70 pt-2">
                     <strong class="text-indigo-900">💡 ការពន្យល់ពី AI៖</strong><br>${escapeHtml(aiData.explanation)}
@@ -795,7 +2174,7 @@ function initQuizApplication() {
     }
     
     switchTab(appState.activeTab);
-    updateLiveProgressHud();
+    showLiveHudTemporarily(20000);
 
     setTimeout(() => {
         checkAndShowCalendarPopupOnLogin();
@@ -818,14 +2197,37 @@ function toggleSidebar() {
     overlay.classList.toggle('hidden');
 }
 
-function toggleLiveHudCollapse() {
-    const body = document.getElementById('live-hud-body');
-    const btn = document.getElementById('hud-collapse-btn');
-    if (!body || !btn) return;
-    body.classList.toggle('hidden');
-    btn.innerHTML = body.classList.contains('hidden')
-        ? '<i class="fa-solid fa-chevron-down"></i>'
-        : '<i class="fa-solid fa-chevron-up"></i>';
+/* ========================================================= */
+/* AUTO-MINIMIZE LIVE PROGRESS HUD (20s TIMER + RIPPLE DOT)  */
+/* ========================================================= */
+function showLiveHudTemporarily(durationMs = 20000) {
+    const hud = document.getElementById('live-progress-hud');
+    if (!hud) return;
+    updateLiveProgressHud();
+    hud.classList.remove('hidden', 'hud-minimized');
+
+    if (hudAutoMinimizeTimer) clearTimeout(hudAutoMinimizeTimer);
+    hudAutoMinimizeTimer = setTimeout(() => {
+        minimizeLiveHud();
+    }, durationMs);
+}
+
+function minimizeLiveHud(event) {
+    if (event) event.stopPropagation();
+    const hud = document.getElementById('live-progress-hud');
+    if (hud) hud.classList.add('hud-minimized');
+    if (hudAutoMinimizeTimer) {
+        clearTimeout(hudAutoMinimizeTimer);
+        hudAutoMinimizeTimer = null;
+    }
+}
+
+function handleHudContainerClick(event) {
+    const hud = document.getElementById('live-progress-hud');
+    if (!hud) return;
+    if (hud.classList.contains('hud-minimized')) {
+        showLiveHudTemporarily(20000);
+    }
 }
 
 function shuffleArray(array) {
@@ -951,6 +2353,10 @@ function switchTab(tab) {
     }
     updateTopStudyBanner();
     updateLiveProgressHud();
+
+    if (tab === 'quiz' || tab === 'checklist') {
+        showLiveHudTemporarily(20000);
+    }
 }
 
 function toggleTimerTypeUI() {
@@ -1150,6 +2556,7 @@ function startOrResumeQuizTimer() {
                 quizState.needsResumePrompt = false;
                 saveAppState();
                 renderQuiz(true);
+                showLiveHudTemporarily(20000);
                 return;
             }
             timerText.innerText = formatSecondsMMSS(quizState.remainingSeconds);
@@ -1342,7 +2749,7 @@ function forceRestart(isNextRound = false) {
     if(currentMode === 'quiz') renderQuiz();
     else renderChecklist();
     updateTopStudyBanner();
-    updateLiveProgressHud();
+    showLiveHudTemporarily(20000);
 }
 
 function resumeSession() {
@@ -1351,6 +2758,7 @@ function resumeSession() {
     document.getElementById('modal-resume').classList.add('hidden');
     if(quizState.mode === 'quiz') renderQuiz();
     else renderChecklist();
+    showLiveHudTemporarily(20000);
 }
 
 function renderLessonMode() {
@@ -1687,12 +3095,17 @@ function submitAnswer() {
 function nextQuestion() {
     quizState.currentIndex++;
     quizState.hasAnsweredCurrent = false;
+    let justFinishedQuiz = false;
     if (quizState.questions && quizState.currentIndex === quizState.questions.length) {
         quizState.roundsCompleted = (quizState.roundsCompleted || 0) + 1;
         quizState.needsResumePrompt = false;
+        justFinishedQuiz = true;
     }
     saveAppState();
     renderQuiz();
+    if (justFinishedQuiz) {
+        showLiveHudTemporarily(20000);
+    }
 }
 
 function renderChecklist() {
@@ -1881,14 +3294,19 @@ function updateChecklistTracker() {
     const total = quizState.questions ? quizState.questions.length : 0;
     const answered = Object.keys(quizState.checklistProgress || {}).length;
     document.getElementById('checklist-tracker').innerText = `បញ្ចប់: ${answered}/${total}`;
-    if(total > 0 && answered === total) {
+    const msgEl = document.getElementById('checklist-completed-message');
+    if (total > 0 && answered === total) {
+        const justFinished = msgEl && msgEl.classList.contains('hidden');
         quizState.roundsCompleted = (quizState.roundsCompleted || 0) + 1;
         quizState.needsResumePrompt = false;
         saveAppState();
         updateNextBatchButtonsUI();
-        document.getElementById('checklist-completed-message').classList.remove('hidden');
+        if (msgEl) msgEl.classList.remove('hidden');
+        if (justFinished) {
+            showLiveHudTemporarily(20000);
+        }
     } else {
-        document.getElementById('checklist-completed-message').classList.add('hidden');
+        if (msgEl) msgEl.classList.add('hidden');
     }
 }
 
@@ -2051,7 +3469,7 @@ function retryWrongQuestionsOnly() {
     if (currentReviewMode === 'quiz') renderQuiz();
     else renderChecklist();
     updateTopStudyBanner();
-    updateLiveProgressHud();
+    showLiveHudTemporarily(20000);
 }
 
 /* ========================================================= */
@@ -2129,18 +3547,30 @@ function recordDailyQuestionActivity(qUniqueId, modKey) {
     if (!Array.isArray(studyPlan.dailyUniqueIds[today])) studyPlan.dailyUniqueIds[today] = [];
     if (!studyPlan.dailyLog) studyPlan.dailyLog = {};
 
-    if (!studyPlan.dailyUniqueIds[today].includes(qUniqueId)) {
-        studyPlan.dailyUniqueIds[today].push(qUniqueId);
-        studyPlan.dailyLog[today] = studyPlan.dailyUniqueIds[today].length;
-        saveStudyPlan();
+    let targetMod = MODULE_KEYS.includes(modKey) ? modKey : null;
+    if (!targetMod) {
+        const prefix = String(qUniqueId).split('_')[0];
+        if (MODULE_KEYS.includes(prefix)) targetMod = prefix;
+        else if (MODULE_KEYS.includes(currentModuleName)) targetMod = currentModuleName;
     }
 
-    const targetMod = MODULE_KEYS.includes(modKey) ? modKey : currentModuleName;
-    if (MODULE_KEYS.includes(targetMod)) {
-        if (!appState.completedUniqueIds) appState.completedUniqueIds = {};
-        if (!Array.isArray(appState.completedUniqueIds[targetMod])) appState.completedUniqueIds[targetMod] = [];
-        if (!appState.completedUniqueIds[targetMod].includes(qUniqueId)) {
+    if (!appState.completedUniqueIds) appState.completedUniqueIds = {};
+    let alreadyCompletedEver = false;
+    MODULE_KEYS.forEach(k => {
+        if (Array.isArray(appState.completedUniqueIds[k]) && appState.completedUniqueIds[k].includes(qUniqueId)) {
+            alreadyCompletedEver = true;
+        }
+    });
+
+    if (!alreadyCompletedEver) {
+        if (targetMod) {
+            if (!Array.isArray(appState.completedUniqueIds[targetMod])) appState.completedUniqueIds[targetMod] = [];
             appState.completedUniqueIds[targetMod].push(qUniqueId);
+        }
+        if (!studyPlan.dailyUniqueIds[today].includes(qUniqueId)) {
+            studyPlan.dailyUniqueIds[today].push(qUniqueId);
+            studyPlan.dailyLog[today] = studyPlan.dailyUniqueIds[today].length;
+            saveStudyPlan();
         }
     }
 }
@@ -2149,7 +3579,7 @@ function getUniqueDoneCountForDate(dateKey) {
     if (studyPlan.dailyUniqueIds && Array.isArray(studyPlan.dailyUniqueIds[dateKey])) {
         return studyPlan.dailyUniqueIds[dateKey].length;
     }
-    return (studyPlan.dailyLog && studyPlan.dailyLog[dateKey]) ? studyPlan.dailyLog[dateKey] : 0;
+    return 0;
 }
 
 function getUniqueDoneCountForModule(modKey) {
@@ -2211,20 +3641,15 @@ function updateLiveProgressHud() {
 
 function updateChargingBatteriesUI(todayDone, dailyTarget) {
     const totalPool = (window.allModulesData && window.allModulesData['ALL']) ? window.allModulesData['ALL'].length : 0;
-    const daysLeft = getRemainingDays();
-    const firstPassDaily = daysLeft > 0 ? Math.max(1, Math.ceil(totalPool / daysLeft)) : Math.max(1, totalPool);
+    const allUniqueDone = getUniqueDoneCountForModule('ALL');
 
     const rawPct = dailyTarget > 0 ? Math.round((todayDone / dailyTarget) * 100) : 0;
     const displayPct = Math.min(100, Math.max(0, rawPct));
     const visualHeight = Math.max(8, displayPct);
     const leftCount = Math.max(0, dailyTarget - todayDone);
 
-    let maxRoundsDone = 0;
-    MODULE_KEYS.forEach(k => {
-        const r = (appState.moduleData[k] && appState.moduleData[k].roundsCompleted) ? appState.moduleData[k].roundsCompleted : 0;
-        if (r > maxRoundsDone) maxRoundsDone = r;
-    });
-    const currentRoundNum = (maxRoundsDone >= 1 || todayDone > firstPassDaily) ? Math.max(2, maxRoundsDone + 1) : 1;
+    const isFinishedAllUnique = totalPool > 0 && allUniqueDone >= totalPool;
+    const currentRoundNum = isFinishedAllUnique ? 2 : 1;
 
     let liquidGradient = "";
     let glowShadow = "";
@@ -2291,8 +3716,7 @@ function updateChargingBatteriesUI(todayDone, dailyTarget) {
 
 function generateStudyCalendarData() {
     const totalPool = (window.allModulesData && window.allModulesData['ALL']) ? window.allModulesData['ALL'].length : 0;
-    const totalQuestionsGoal = totalPool;
-    if (totalQuestionsGoal === 0) return [];
+    if (totalPool === 0) return [];
 
     let startDate = new Date(studyPlan.createdAt || Date.now());
     startDate.setHours(0,0,0,0);
@@ -2309,8 +3733,20 @@ function generateStudyCalendarData() {
 
     const totalDays = Math.max(1, Math.round((endDate - startDate) / (1000 * 60 * 60 * 24)) + 1);
     const todayKey = getTodayKey();
+    const startKey = formatDateYMD(startDate);
 
-    let remainingQuestionsToAllocate = totalQuestionsGoal;
+    const totalDoneAll = getUniqueDoneCountForModule('ALL');
+    let doneInCalendarRange = 0;
+    if (studyPlan.dailyUniqueIds) {
+        Object.keys(studyPlan.dailyUniqueIds).forEach(dKey => {
+            if (dKey >= startKey && dKey <= todayKey && Array.isArray(studyPlan.dailyUniqueIds[dKey])) {
+                doneInCalendarRange += studyPlan.dailyUniqueIds[dKey].length;
+            }
+        });
+    }
+    const doneBeforeStart = Math.max(0, totalDoneAll - doneInCalendarRange);
+    let remainingQuestionsToAllocate = Math.max(0, totalPool - doneBeforeStart);
+
     let calendarDays = [];
     let currDate = new Date(startDate);
 
@@ -2478,7 +3914,7 @@ function getModuleStats(modKey) {
     const totalQ = (window.allModulesData && window.allModulesData[modKey]) ? window.allModulesData[modKey].length : 0;
     const mState = appState.moduleData[modKey] || createEmptyModuleObj();
     
-    const uniqueAnswered = getUniqueDoneCountForModule(modKey);
+    const answered = getUniqueDoneCountForModule(modKey);
     const gameKeys = Object.keys(mState.gameProgress || {});
     const chkKeys = Object.keys(mState.checklistProgress || {});
     
@@ -2493,7 +3929,6 @@ function getModuleStats(modKey) {
         chkKeys.forEach(k => { if (mState.checklistProgress[k].isCorrect) sessionCor++; });
     }
 
-    const answered = Math.max(uniqueAnswered, Math.min(totalQ, sessionAns));
     const accuracy = sessionAns > 0 ? Math.round((sessionCor / sessionAns) * 100) : 0;
     const rounds = mState.roundsCompleted || 0;
 
@@ -2513,7 +3948,8 @@ function calculateAndSaveStudyPlan() {
     const targetRepeats = parseInt(document.getElementById('plan-target-repeats').value) || 4;
     studyPlan.inputMode = mode;
     studyPlan.targetRepeats = targetRepeats;
-    if (!studyPlan.createdAt) studyPlan.createdAt = Date.now();
+    studyPlan.createdAt = Date.now();
+    studyPlan.dailyLog = {};
 
     if (mode === 'date') {
         const dateVal = document.getElementById('plan-exam-date').value;
@@ -2524,7 +3960,6 @@ function calculateAndSaveStudyPlan() {
         const daysVal = parseInt(document.getElementById('plan-total-days').value);
         if (isNaN(daysVal) || daysVal < 1) { alert("សូមបញ្ចូលចំនួនថ្ងៃឲ្យបានត្រឹមត្រូវ!"); return; }
         studyPlan.totalDays = daysVal;
-        studyPlan.createdAt = Date.now();
         const targetDate = new Date();
         targetDate.setDate(targetDate.getDate() + daysVal - 1);
         studyPlan.examDate = formatDateYMD(targetDate);
