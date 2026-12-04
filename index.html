@@ -1316,8 +1316,7 @@
 
 
 
-
-    <script>
+<script>
 // =========================================================
 // ប្រព័ន្ធការពារការលួចចម្លងកូដ (ANTI-INSPECT & ANTI-COPY)
 // =========================================================
@@ -1860,7 +1859,13 @@ async function preloadAIExplanationsFromFirebase() {
     try {
         const snap = await firebaseDb.ref('ai_explanations').get();
         if (snap.exists()) {
-            aiExplanationCache = snap.val() || {};
+            const raw = snap.val() || {};
+            aiExplanationCache = {};
+            Object.keys(raw).forEach(k => {
+                if (raw[k] && raw[k].explanation && raw[k].explanation !== "មិនអាចបង្កើតការពន្យល់បានទេ។") {
+                    aiExplanationCache[k] = raw[k];
+                }
+            });
             if (appState.activeTab === 'lesson') renderLessonMode();
             else if (appState.activeTab === 'checklist') renderChecklist();
             else if (appState.activeTab === 'quiz') renderQuiz();
@@ -1870,7 +1875,6 @@ async function preloadAIExplanationsFromFirebase() {
     }
 }
 
-// អនុគមន៍តែមួយគត់សម្រាប់ Highlight ទាំង AI Keywords (លឿង) និង User Highlight (បៃតង)
 function renderQuestionWithKeywordsAndMyNotes(rawText, customKeywords, qUniqueId) {
     let html = escapeHtml(rawText || "");
     if (!html) return '(សំណួរមានរូបភាពខាងក្រោម)';
@@ -1910,7 +1914,7 @@ function renderQuestionWithKeywordsAndMyNotes(rawText, customKeywords, qUniqueId
     return html;
 }
 
-async function askAIForQuestion(qUniqueId, encodedQ, encodedCorrect, encodedIncorrect, boxElementId, qHeadingId, indexPrefix = '') {
+async function askAIForQuestion(qUniqueId, encodedQ, encodedCorrect, encodedIncorrect, boxElementId, qHeadingId, indexPrefix = '', forceRefresh = false) {
     const box = document.getElementById(boxElementId);
     if (!box) return;
 
@@ -1925,17 +1929,21 @@ async function askAIForQuestion(qUniqueId, encodedQ, encodedCorrect, encodedInco
     </div>`;
 
     const safeKey = sanitizeFirebaseKey(qUniqueId);
+    const isValidCache = (obj) => obj && obj.explanation && obj.explanation !== "មិនអាចបង្កើតការពន្យល់បានទេ។";
 
     try {
-       
-            if (!aiExplanationCache[safeKey] && firebaseDb) {
+        if (forceRefresh) {
+            delete aiExplanationCache[safeKey];
+        }
+
+        if (!isValidCache(aiExplanationCache[safeKey]) && !forceRefresh && firebaseDb) {
             const snap = await firebaseDb.ref(`ai_explanations/${safeKey}`).get();
-            if (snap.exists() && snap.val().explanation && snap.val().explanation !== "មិនអាចបង្កើតការពន្យល់បានទេ។") {
+            if (snap.exists() && isValidCache(snap.val())) {
                 aiExplanationCache[safeKey] = snap.val();
             }
         }
 
-        if (!aiExplanationCache[safeKey]) {
+        if (!isValidCache(aiExplanationCache[safeKey])) {
             const res = await fetch(BACKEND + "/ai-explain", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
@@ -1945,23 +1953,14 @@ async function askAIForQuestion(qUniqueId, encodedQ, encodedCorrect, encodedInco
                     incorrect: incorrectArr
                 })
             });
-
-
-
-
-
-
-
-
-
-
-            
             const result = await res.json();
-            if (!result.success) throw new Error(result.message || "AI Error");
+            if (!result.success || !result.explanation || result.explanation === "មិនអាចបង្កើតការពន្យល់បានទេ។") {
+                throw new Error(result.message || "Backend មិនបានបញ្ជូនចម្លើយពី AI មកទេ");
+            }
 
             const savedPayload = {
                 keywords: Array.isArray(result.keywords) ? result.keywords : [],
-                explanation: result.explanation || "",
+                explanation: result.explanation,
                 createdAt: Date.now()
             };
             aiExplanationCache[safeKey] = savedPayload;
@@ -1986,11 +1985,17 @@ async function askAIForQuestion(qUniqueId, encodedQ, encodedCorrect, encodedInco
             `<span class="inline-block bg-yellow-100 text-amber-900 border border-yellow-300 text-xs font-bold px-2.5 py-0.5 rounded-full">🔑 ${escapeHtml(k)}</span>`
         ).join(' ');
 
+        const encPrefix = encodeURIComponent(indexPrefix || "");
         box.innerHTML = `
             <div class="space-y-2.5">
-                <div class="flex flex-wrap items-center gap-1.5">
-                    <span class="text-xs font-bold text-indigo-800 mr-1"><i class="fa-solid fa-wand-magic-sparkles"></i> ពាក្យគន្លឹះ AI៖</span>
-                    ${kwBadges || '<span class="text-xs text-slate-400">គ្មាន</span>'}
+                <div class="flex flex-wrap items-center justify-between gap-1.5">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                        <span class="text-xs font-bold text-indigo-800 mr-1"><i class="fa-solid fa-wand-magic-sparkles"></i> ពាក្យគន្លឹះ AI៖</span>
+                        ${kwBadges || '<span class="text-xs text-slate-400">គ្មាន</span>'}
+                    </div>
+                    <button onclick="askAIForQuestion('${qUniqueId}', '${encodedQ}', '${encodedCorrect}', '${encodedIncorrect}', '${boxElementId}', '${qHeadingId}', decodeURIComponent('${encPrefix}'), true)" class="text-[11px] text-indigo-600 hover:underline font-bold">
+                        🔄 សួរម្តងទៀត
+                    </button>
                 </div>
                 <div class="text-sm text-slate-800 leading-relaxed whitespace-pre-wrap border-t border-indigo-200/70 pt-2">
                     <strong class="text-indigo-900">💡 ការពន្យល់ពី AI៖</strong><br>${escapeHtml(aiData.explanation)}
@@ -3453,6 +3458,7 @@ function togglePlanInputType() {
     }
 }
 
+// កត់ត្រាសំណួរតែសំណួរថ្មីមិនជាន់គ្នាដាច់ខាត (ធ្វើដដែលថ្ងៃនេះ ឬថ្ងៃមុនៗ ក៏មិនកើនចំនួនដែរ)
 function recordDailyQuestionActivity(qUniqueId, modKey) {
     if (!qUniqueId) return;
     const today = getTodayKey();
@@ -3460,27 +3466,40 @@ function recordDailyQuestionActivity(qUniqueId, modKey) {
     if (!Array.isArray(studyPlan.dailyUniqueIds[today])) studyPlan.dailyUniqueIds[today] = [];
     if (!studyPlan.dailyLog) studyPlan.dailyLog = {};
 
-    if (!studyPlan.dailyUniqueIds[today].includes(qUniqueId)) {
-        studyPlan.dailyUniqueIds[today].push(qUniqueId);
-        studyPlan.dailyLog[today] = studyPlan.dailyUniqueIds[today].length;
-        saveStudyPlan();
+    let targetMod = MODULE_KEYS.includes(modKey) ? modKey : null;
+    if (!targetMod) {
+        const prefix = String(qUniqueId).split('_')[0];
+        if (MODULE_KEYS.includes(prefix)) targetMod = prefix;
+        else if (MODULE_KEYS.includes(currentModuleName)) targetMod = currentModuleName;
     }
 
-    const targetMod = MODULE_KEYS.includes(modKey) ? modKey : currentModuleName;
-    if (MODULE_KEYS.includes(targetMod)) {
-        if (!appState.completedUniqueIds) appState.completedUniqueIds = {};
-        if (!Array.isArray(appState.completedUniqueIds[targetMod])) appState.completedUniqueIds[targetMod] = [];
-        if (!appState.completedUniqueIds[targetMod].includes(qUniqueId)) {
+    if (!appState.completedUniqueIds) appState.completedUniqueIds = {};
+    let alreadyCompletedEver = false;
+    MODULE_KEYS.forEach(k => {
+        if (Array.isArray(appState.completedUniqueIds[k]) && appState.completedUniqueIds[k].includes(qUniqueId)) {
+            alreadyCompletedEver = true;
+        }
+    });
+
+    if (!alreadyCompletedEver) {
+        if (targetMod) {
+            if (!Array.isArray(appState.completedUniqueIds[targetMod])) appState.completedUniqueIds[targetMod] = [];
             appState.completedUniqueIds[targetMod].push(qUniqueId);
+        }
+        if (!studyPlan.dailyUniqueIds[today].includes(qUniqueId)) {
+            studyPlan.dailyUniqueIds[today].push(qUniqueId);
+            studyPlan.dailyLog[today] = studyPlan.dailyUniqueIds[today].length;
+            saveStudyPlan();
         }
     }
 }
 
+// រាប់តែទិន្នន័យ Unique ពិតប្រាកដប៉ុណ្ណោះ (លែងយក dailyLog ចាស់ដែលរាប់ជាន់គ្នាមកដកទៀតហើយ)
 function getUniqueDoneCountForDate(dateKey) {
     if (studyPlan.dailyUniqueIds && Array.isArray(studyPlan.dailyUniqueIds[dateKey])) {
         return studyPlan.dailyUniqueIds[dateKey].length;
     }
-    return (studyPlan.dailyLog && studyPlan.dailyLog[dateKey]) ? studyPlan.dailyLog[dateKey] : 0;
+    return 0;
 }
 
 function getUniqueDoneCountForModule(modKey) {
@@ -3542,20 +3561,15 @@ function updateLiveProgressHud() {
 
 function updateChargingBatteriesUI(todayDone, dailyTarget) {
     const totalPool = (window.allModulesData && window.allModulesData['ALL']) ? window.allModulesData['ALL'].length : 0;
-    const daysLeft = getRemainingDays();
-    const firstPassDaily = daysLeft > 0 ? Math.max(1, Math.ceil(totalPool / daysLeft)) : Math.max(1, totalPool);
+    const allUniqueDone = getUniqueDoneCountForModule('ALL');
 
     const rawPct = dailyTarget > 0 ? Math.round((todayDone / dailyTarget) * 100) : 0;
     const displayPct = Math.min(100, Math.max(0, rawPct));
     const visualHeight = Math.max(8, displayPct);
     const leftCount = Math.max(0, dailyTarget - todayDone);
 
-    let maxRoundsDone = 0;
-    MODULE_KEYS.forEach(k => {
-        const r = (appState.moduleData[k] && appState.moduleData[k].roundsCompleted) ? appState.moduleData[k].roundsCompleted : 0;
-        if (r > maxRoundsDone) maxRoundsDone = r;
-    });
-    const currentRoundNum = (maxRoundsDone >= 1 || todayDone > firstPassDaily) ? Math.max(2, maxRoundsDone + 1) : 1;
+    const isFinishedAllUnique = totalPool > 0 && allUniqueDone >= totalPool;
+    const currentRoundNum = isFinishedAllUnique ? 2 : 1;
 
     let liquidGradient = "";
     let glowShadow = "";
@@ -3622,8 +3636,7 @@ function updateChargingBatteriesUI(todayDone, dailyTarget) {
 
 function generateStudyCalendarData() {
     const totalPool = (window.allModulesData && window.allModulesData['ALL']) ? window.allModulesData['ALL'].length : 0;
-    const totalQuestionsGoal = totalPool;
-    if (totalQuestionsGoal === 0) return [];
+    if (totalPool === 0) return [];
 
     let startDate = new Date(studyPlan.createdAt || Date.now());
     startDate.setHours(0,0,0,0);
@@ -3640,8 +3653,20 @@ function generateStudyCalendarData() {
 
     const totalDays = Math.max(1, Math.round((endDate - startDate) / (1000 * 60 * 60 * 24)) + 1);
     const todayKey = getTodayKey();
+    const startKey = formatDateYMD(startDate);
 
-    let remainingQuestionsToAllocate = totalQuestionsGoal;
+    const totalDoneAll = getUniqueDoneCountForModule('ALL');
+    let doneInCalendarRange = 0;
+    if (studyPlan.dailyUniqueIds) {
+        Object.keys(studyPlan.dailyUniqueIds).forEach(dKey => {
+            if (dKey >= startKey && dKey <= todayKey && Array.isArray(studyPlan.dailyUniqueIds[dKey])) {
+                doneInCalendarRange += studyPlan.dailyUniqueIds[dKey].length;
+            }
+        });
+    }
+    const doneBeforeStart = Math.max(0, totalDoneAll - doneInCalendarRange);
+    let remainingQuestionsToAllocate = Math.max(0, totalPool - doneBeforeStart);
+
     let calendarDays = [];
     let currDate = new Date(startDate);
 
@@ -3809,7 +3834,7 @@ function getModuleStats(modKey) {
     const totalQ = (window.allModulesData && window.allModulesData[modKey]) ? window.allModulesData[modKey].length : 0;
     const mState = appState.moduleData[modKey] || createEmptyModuleObj();
     
-    const uniqueAnswered = getUniqueDoneCountForModule(modKey);
+    const answered = getUniqueDoneCountForModule(modKey);
     const gameKeys = Object.keys(mState.gameProgress || {});
     const chkKeys = Object.keys(mState.checklistProgress || {});
     
@@ -3824,7 +3849,6 @@ function getModuleStats(modKey) {
         chkKeys.forEach(k => { if (mState.checklistProgress[k].isCorrect) sessionCor++; });
     }
 
-    const answered = Math.max(uniqueAnswered, Math.min(totalQ, sessionAns));
     const accuracy = sessionAns > 0 ? Math.round((sessionCor / sessionAns) * 100) : 0;
     const rounds = mState.roundsCompleted || 0;
 
@@ -3844,7 +3868,8 @@ function calculateAndSaveStudyPlan() {
     const targetRepeats = parseInt(document.getElementById('plan-target-repeats').value) || 4;
     studyPlan.inputMode = mode;
     studyPlan.targetRepeats = targetRepeats;
-    if (!studyPlan.createdAt) studyPlan.createdAt = Date.now();
+    studyPlan.createdAt = Date.now();
+    studyPlan.dailyLog = {};
 
     if (mode === 'date') {
         const dateVal = document.getElementById('plan-exam-date').value;
@@ -3855,7 +3880,6 @@ function calculateAndSaveStudyPlan() {
         const daysVal = parseInt(document.getElementById('plan-total-days').value);
         if (isNaN(daysVal) || daysVal < 1) { alert("សូមបញ្ចូលចំនួនថ្ងៃឲ្យបានត្រឹមត្រូវ!"); return; }
         studyPlan.totalDays = daysVal;
-        studyPlan.createdAt = Date.now();
         const targetDate = new Date();
         targetDate.setDate(targetDate.getDate() + daysVal - 1);
         studyPlan.examDate = formatDateYMD(targetDate);
