@@ -1927,9 +1927,10 @@ async function askAIForQuestion(qUniqueId, encodedQ, encodedCorrect, encodedInco
     const safeKey = sanitizeFirebaseKey(qUniqueId);
 
     try {
-        if (!aiExplanationCache[safeKey] && firebaseDb) {
+       
+            if (!aiExplanationCache[safeKey] && firebaseDb) {
             const snap = await firebaseDb.ref(`ai_explanations/${safeKey}`).get();
-            if (snap.exists()) {
+            if (snap.exists() && snap.val().explanation && snap.val().explanation !== "មិនអាចបង្កើតការពន្យល់បានទេ។") {
                 aiExplanationCache[safeKey] = snap.val();
             }
         }
@@ -1944,6 +1945,17 @@ async function askAIForQuestion(qUniqueId, encodedQ, encodedCorrect, encodedInco
                     incorrect: incorrectArr
                 })
             });
+
+
+
+
+
+
+
+
+
+
+            
             const result = await res.json();
             if (!result.success) throw new Error(result.message || "AI Error");
 
